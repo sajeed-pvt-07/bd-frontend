@@ -1,0 +1,66 @@
+<main class="lock-page">
+  @if (lock.preview()) {
+    <p class="lock-preview-bar">
+      Preview of the lock screen ·
+      <button type="button" (click)="lock.exitPreview()">Back to the site</button>
+    </p>
+  }
+
+  @if (view() === 'countdown') {
+    <section class="lock-card" aria-live="polite">
+      <p class="lock-eyebrow">{{ text('lock-countdown-eyebrow') }}</p>
+      @if (opening()) {
+        <h1>{{ text('lock-opening-text') }}</h1>
+      } @else {
+        <h1>{{ text('lock-countdown-heading') }}</h1>
+        <div class="lock-countdown" role="timer">
+          @for (part of parts(); track $index) {
+            <div class="lock-unit">
+              <span class="lock-value">{{ pad(part.value) }}</span>
+              <span class="lock-label">{{ part.unit }}</span>
+            </div>
+          }
+        </div>
+        <p class="lock-text">{{ countdownText() }}</p>
+      }
+    </section>
+  } @else {
+    <section class="lock-card">
+      <h1>{{ text('lock-locked-heading') }}</h1>
+      <p class="lock-text">{{ text('lock-locked-text') }}</p>
+    </section>
+  }
+
+  @if (pinOpen()) {
+    <form class="lock-pin" (ngSubmit)="submitPin()">
+      <label for="lock-pin-input">{{ text('lock-pin-title') }}</label>
+      <input
+        id="lock-pin-input"
+        name="pin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="text('lock-pin-placeholder')"
+        [ngModel]="pin()"
+        (ngModelChange)="pin.set($event)"
+      />
+      @if (pinError()) {
+        <p class="lock-pin-error" role="alert">{{ pinErrorText() }}</p>
+      }
+      <div class="lock-pin-actions">
+        <button type="button" class="lock-pin-cancel" (click)="togglePin()">{{ text('lock-pin-cancel') }}</button>
+        <button type="submit" class="lock-pin-submit" [disabled]="pinBusy() || !pin().trim()">{{ text('lock-pin-submit') }}</button>
+      </div>
+    </form>
+  }
+
+  <button
+    type="button"
+    class="lock-key"
+    (click)="togglePin()"
+    [attr.aria-label]="text('lock-pin-title')"
+    [title]="text('lock-pin-title')"
+  >
+    <lucide-icon name="lock"></lucide-icon>
+  </button>
+</main>

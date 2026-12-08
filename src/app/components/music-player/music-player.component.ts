@@ -1,9 +1,13 @@
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ConfigService } from '../../services/config.service';
 import { NgClass, NgFor, NgIf } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 import { Song } from '../../models/Song';
 import { SongService } from '../../services/song.service';
 import { AnalyticsService } from '../../services/analytics.service';
+import { MediaPlaybackService } from '../../services/media-playback.service';
 
 @Component({
   selector: 'app-music-player',
@@ -14,8 +18,15 @@ import { AnalyticsService } from '../../services/analytics.service';
 })
 export class MusicPlayerComponent implements OnInit, OnDestroy {
   private readonly songService = inject(SongService);
+  private readonly configs = toSignal(inject(ConfigService).getConfigs(), { initialValue: new Map<string, string>() });
+  readonly nowPlayingLabel = () => this.configs().get('music-now-playing') ?? '';
   private readonly analyticsService = inject(AnalyticsService);
+  private readonly mediaPlayback = inject(MediaPlaybackService);
   private readonly audio = new Audio();
+  private mediaSubscription?: Subscription;
+  /** True when the music was paused only because timeline media started playing. */
+  private pausedForMedia = false;
+  private mediaIsPlaying = false;
   private autoPlay = false;
   private waitingForInteraction = false;
   private readonly unlockPlayback = () => this.playAfterInteraction();
@@ -29,12 +40,16 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   duration = 0;
   volume = 0.5;
   isExpanded = false;
+  /** The open player folds back into its icon after this long untouched, so it doesn't cover the page. */
+  static readonly AUTO_CLOSE_MS = 15_000;
+  private autoCloseTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
     this.audio.preload = 'auto';
     this.audio.muted = true;
     this.audio.volume = this.volume;
     this.registerAudioEvents();
+    this.mediaSubscription = this.mediaPlayback.anyPlaying$.subscribe((playing) => this.onMediaPlaying(playing));
 
     this.songService.getSongs().subscribe({
       next: (songs) => {
@@ -56,6 +71,8 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    clearTimeout(this.autoCloseTimer);
+    this.mediaSubscription?.unsubscribe();
     this.removeUnlockListeners();
     this.audio.pause();
     this.audio.src = '';
@@ -67,6 +84,28 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
 
   toggleExpanded() {
     this.isExpanded = !this.isExpanded;
+    if (this.isExpanded) {
+      this.restartAutoClose();
+    } else {
+      clearTimeout(this.autoCloseTimer);
+    }
+  }
+
+  /** Any touch, click, key, scroll or mouse move on the open player starts the 15 seconds again. */
+  restartAutoClose() {
+    clearTimeout(this.autoCloseTimer);
+    if (!this.isExpanded) return;
+    this.autoCloseTimer = setTimeout(() => this.autoClose(), MusicPlayerComponent.AUTO_CLOSE_MS);
+  }
+
+  private autoClose() {
+    if (!this.isExpanded) return;
+    // If she was using the keyboard inside the player, keep her focus on the icon it folds into.
+    const hadFocus = !!document.activeElement?.closest('.music-player');
+    this.isExpanded = false;
+    if (hadFocus) {
+      setTimeout(() => (document.querySelector('.music-player-toggle') as HTMLElement | null)?.focus());
+    }
   }
 
   togglePlayback() {
@@ -75,6 +114,7 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
     }
 
     if (this.isPlaying) {
+      this.pausedForMedia = false;
       this.audio.pause();
       return;
     }
@@ -198,7 +238,19 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
       .catch(() => this.waitForInteractionToPlay());
   }
 
+  private onMediaPlaying(playing: boolean) {
+    this.mediaIsPlaying = playing;
+    if (playing && this.isPlaying) {
+      this.pausedForMedia = true;
+      this.audio.pause();
+    } else if (!playing && this.pausedForMedia) {
+      this.playAudible();
+    }
+  }
+
   private playAudible() {
+    // Any explicit play (hers or the resume after media) ends the media pause.
+    this.pausedForMedia = false;
     this.removeUnlockListeners();
     this.audio.muted = false;
     this.audio.play().catch(() => {
@@ -210,6 +262,11 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   private waitForInteractionToUnmute() {
     this.waitForInteraction(() => {
       this.audio.muted = false;
+      // Her first tap may be the play button of a timeline video: keep the music out of its way.
+      if (this.mediaIsPlaying) {
+        this.pausedForMedia = true;
+        this.audio.pause();
+      }
     });
   }
 

@@ -1,0 +1,61 @@
+<div class="list-editor">
+  <p class="list-hint">{{ schema.hint }} Drag ⠿ (or use ↑ ↓) to change the order. Nothing changes on the site until you press Save config.</p>
+
+  <ol class="list-rows" cdkDropList [cdkDropListData]="rows" (cdkDropListDropped)="drop($event)">
+    @for (row of rows; track row.uid; let i = $index; let first = $first; let last = $last) {
+      <li class="list-row" cdkDrag [cdkDragData]="row" [class.is-compact]="schema.fields.length === 1">
+        <div class="list-row-bar">
+          <button type="button" class="drag-handle" cdkDragHandle [attr.aria-label]="'Drag ' + schema.itemName + ' ' + (i + 1)">⠿</button>
+          <span class="list-row-number">{{ i + 1 }}</span>
+          @if (schema.fields.length === 1) {
+            <input
+              class="list-row-single"
+              [id]="'list-field-' + i + '-0'"
+              [name]="'list-' + row.uid + '-' + schema.fields[0].key"
+              [attr.aria-label]="schema.fields[0].label + ' ' + (i + 1)"
+              [(ngModel)]="row.item[schema.fields[0].key]"
+              (ngModelChange)="emit()"
+            >
+          } @else {
+            <span class="list-row-title">{{ rowLabel(row.item) || 'New ' + schema.itemName }}</span>
+          }
+          <span class="list-row-actions">
+            <button type="button" class="icon-button" [disabled]="first" (click)="move(i, -1)" [attr.aria-label]="'Move ' + schema.itemName + ' ' + (i + 1) + ' up'">↑</button>
+            <button type="button" class="icon-button" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Move ' + schema.itemName + ' ' + (i + 1) + ' down'">↓</button>
+            <button type="button" class="icon-button danger" (click)="remove(i)" [attr.aria-label]="'Remove ' + schema.itemName + ' ' + (i + 1)">✕</button>
+          </span>
+        </div>
+
+        @if (schema.fields.length > 1) {
+          <div class="list-row-fields">
+            @for (field of schema.fields; track field.key; let f = $index) {
+              <label class="list-field" [class.is-narrow]="field.narrow" [class.is-wide]="field.multiline">
+                <span>{{ field.label }}@if (field.optional) { <em> (optional)</em> }</span>
+                @if (field.multiline) {
+                  <textarea
+                    [id]="'list-field-' + i + '-' + f"
+                    [name]="'list-' + row.uid + '-' + field.key"
+                    rows="3"
+                    [(ngModel)]="row.item[field.key]"
+                    (ngModelChange)="emit()"
+                  ></textarea>
+                } @else {
+                  <input
+                    [id]="'list-field-' + i + '-' + f"
+                    [name]="'list-' + row.uid + '-' + field.key"
+                    [(ngModel)]="row.item[field.key]"
+                    (ngModelChange)="emit()"
+                  >
+                }
+              </label>
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="list-empty">No {{ schema.itemName }}s yet.</li>
+    }
+  </ol>
+
+  <button type="button" class="button button-quiet list-add" (click)="add()">+ Add {{ schema.itemName }}</button>
+</div>

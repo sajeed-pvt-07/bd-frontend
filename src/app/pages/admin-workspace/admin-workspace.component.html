@@ -57,30 +57,165 @@
         <section id="panel-analytics" class="tab-panel analytics-panel" role="tabpanel" aria-labelledby="tab-analytics">
           <app-admin-analytics></app-admin-analytics>
         </section>
+      } @else if (activeTab === 'lock') {
+        <section id="panel-lock" class="tab-panel" role="tabpanel" aria-labelledby="tab-lock">
+          <div class="section-heading">
+            <div><h2>Site lock</h2><p>Decides what visitors see. It uses the server's clock, so changing a phone's time doesn't open it early.</p></div>
+            <a class="button button-quiet" href="/home?lock-preview" target="_blank" rel="noopener">Preview lock screen</a>
+          </div>
+          @if (siteLockStatus; as lockStatus) {
+            <p class="message notify-result" role="status">
+              Right now visitors see <strong>{{ lockStateLabel(lockStatus.state) }}</strong>.
+              This browser always sees the site while it's marked as yours.
+            </p>
+            <div class="lock-modes" role="group" aria-label="Lock mode">
+              @for (mode of lockModes; track mode.id) {
+                <button
+                  type="button"
+                  class="lock-mode"
+                  [class.active]="lockStatus.mode === mode.id"
+                  [attr.aria-pressed]="lockStatus.mode === mode.id"
+                  [disabled]="saving"
+                  (click)="setLockMode(mode.id)"
+                >
+                  <strong>{{ mode.label }}</strong>
+                  <span>{{ mode.hint }}</span>
+                </button>
+              }
+            </div>
+            @if (!['OPEN', 'COUNTDOWN', 'LOCKED'].includes(lockStatus.mode)) {
+              <p class="message error">The site-lock-mode config says "{{ lockStatus.mode }}", which isn't a mode, so the site is locked. Pick one above.</p>
+            }
+            <div class="device-card">
+              <p>
+                <strong>Unlock time:</strong>
+                @if (lockStatus.configuredUnlockAt) {
+                  {{ lockStatus.configuredUnlockAt | date: 'd MMM yyyy, h:mm a' : '+0530' }} IST
+                } @else {
+                  not readable, so Countdown acts as Locked
+                }
+                · change it in Configs → <code>site-unlock-at</code> (format <code>2027-01-15T00:00:00+05:30</code>).
+              </p>
+            </div>
+            <div class="device-card">
+              <p>
+                <strong>Admin PIN:</strong>
+                @if (lockStatus.pinConfigured) {
+                  set. The lock icon on the countdown screen asks for it; a right PIN marks that browser as yours.
+                } @else {
+                  not set. Add <code>SITE_PIN</code> to Render's environment (and <code>backend/.env</code> locally), then restart.
+                }
+              </p>
+            </div>
+          }
+        </section>
+      } @else if (activeTab === 'replies') {
+        <section id="panel-replies" class="tab-panel" role="tabpanel" aria-labelledby="tab-replies">
+          <div class="section-heading">
+            <div><h2>Replies</h2><p>Everything sent from the write-back page, newest first. Times are IST.</p></div>
+            <button class="button button-quiet" type="button" [disabled]="testingNotifications" (click)="sendTestNotification()">
+              {{ testingNotifications ? 'Sending…' : 'Send test notification' }}
+            </button>
+          </div>
+          @if (notificationResult) {
+            <p class="message notify-result" role="status">
+              Telegram: <strong>{{ notificationResult.telegram }}</strong> · Email: <strong>{{ notificationResult.email }}</strong>
+            </p>
+          }
+          <div class="device-card">
+            <p>
+              @if (adminDevice) {
+                <strong>This browser is yours:</strong> it's left out of analytics and notifications, replies sent from it are saved as tests, and it sees the site even while it's locked.
+              } @else {
+                <strong>This browser counts as a visitor:</strong> its visits show in analytics and send notifications.
+              }
+            </p>
+            <button class="button button-quiet" type="button" (click)="toggleAdminDevice()">
+              {{ adminDevice ? 'Count it as a visitor' : 'Mark as my browser' }}
+            </button>
+          </div>
+          <div class="record-list reply-list" aria-label="Replies">
+            @for (reply of replies; track reply.id) {
+              <article class="record-card reply-card">
+                <div class="record-copy">
+                  <h3>
+                    @if (reply.reaction) { <span class="reply-reaction">{{ reply.reaction }}</span> }
+                    {{ reply.createdAt | date: 'd MMM yyyy, h:mm a' : '+0530' }}
+                    @if (reply.fromAdminDevice) { <span class="status archived">Test</span> }
+                  </h3>
+                  @if (reply.reactionLabel) {
+                    <p class="record-preview">Reaction: <strong>{{ reply.reactionLabel }}</strong></p>
+                  }
+                  @if (reply.seasonName) {
+                    <p class="record-preview">Favourite season: <strong>{{ reply.seasonName }}</strong></p>
+                  }
+                  @if (reply.message) {
+                    <p class="reply-message">{{ reply.message }}</p>
+                  }
+                  <p class="record-preview reply-visitor">Visitor {{ reply.visitorId?.slice(0, 8) }}</p>
+                </div>
+                <div class="record-actions">
+                  <button class="button button-danger" type="button" [disabled]="saving" (click)="deleteReply(reply)">Delete</button>
+                </div>
+              </article>
+            } @empty {
+              <p class="empty-state">No replies yet.</p>
+            }
+          </div>
+        </section>
       } @else if (activeTab === 'configs') {
         <section id="panel-configs" class="tab-panel" role="tabpanel" aria-labelledby="tab-configs">
           <div class="section-heading">
             <div><h2>Configs</h2><p>Text and structured settings used throughout the app.</p></div>
             <button class="button button-primary" type="button" (click)="newConfig()">New config</button>
           </div>
-          <div class="manager-layout">
-            <form class="editor-card" (ngSubmit)="saveConfig()">
-              <h3>{{ editingConfig ? 'Edit config' : 'Create config' }}</h3>
+          <div class="list-shortcuts" role="group" aria-label="Lists">
+            <span>Lists:</span>
+            @for (list of configLists; track list.configKey) {
+              <button class="button button-quiet" type="button" [class.active]="listSchema?.configKey === list.configKey" (click)="editList(list.configKey)">
+                {{ listLabels[list.configKey] ?? list.configKey }}
+              </button>
+            }
+          </div>
+          <div class="manager-layout" [class.has-list-editor]="listSchema">
+            <form id="config-editor" class="editor-card" (ngSubmit)="saveConfig()">
+              <h3>{{ listSchema ? (listLabels[listSchema.configKey] ?? 'Edit list') : editingConfig ? 'Edit config' : 'Create config' }}</h3>
               <label for="config-key">Key</label>
-              <input id="config-key" name="config-key" [(ngModel)]="configDraft.key" required [readonly]="editingConfig">
-              <label for="config-value">Value</label>
-              <textarea id="config-value" name="config-value" [(ngModel)]="configDraft.value" rows="9" required></textarea>
+              <input id="config-key" name="config-key" [(ngModel)]="configDraft.key" required [readonly]="editingConfig || !!listSchema">
+              @if (listSchema) {
+                <app-config-list-editor
+                  [schema]="listSchema"
+                  [items]="listItems"
+                  (valueChange)="configDraft.value = $event"
+                  (missingChange)="listMissing = $event"
+                ></app-config-list-editor>
+                @if (listMissing.length) {
+                  <p class="message error">Fill these before saving: {{ listMissing.join(', ') }}</p>
+                }
+              } @else {
+                @if (listUnreadable) {
+                  <p class="message error">This value isn't a readable list right now (for notes, it must be valid JSON), so it's shown as raw text. Fix it here, save, and the list editor comes back.</p>
+                }
+                <label for="config-value">Value</label>
+                <textarea id="config-value" name="config-value" [(ngModel)]="configDraft.value" rows="9" required></textarea>
+              }
               <div class="form-actions">
-                <button class="button button-primary" type="submit" [disabled]="saving || !configDraft.key.trim()">{{ saving ? 'Saving…' : 'Save config' }}</button>
-                <button class="button button-quiet" type="button" [disabled]="saving" (click)="newConfig()">{{ editingConfig ? 'Cancel edit' : 'Clear' }}</button>
+                <button class="button button-primary" type="submit" [disabled]="saving || !configDraft.key.trim() || listMissing.length > 0">{{ saving ? 'Saving…' : 'Save config' }}</button>
+                <button class="button button-quiet" type="button" [disabled]="saving" (click)="newConfig()">{{ editingConfig || listSchema ? 'Close' : 'Clear' }}</button>
+                @if (listSchemaOf(configDraft.key) && !listUnreadable) {
+                  <button class="button button-quiet" type="button" [disabled]="saving" (click)="toggleRawText()">{{ listSchema ? 'Edit as raw text' : 'Edit as list' }}</button>
+                }
               </div>
             </form>
             <div class="record-list" aria-label="Saved configs">
               @for (config of configs; track config.id || config.key) {
                 <article class="record-card">
-                  <div class="record-copy"><h3>{{ config.key }}</h3><p class="record-preview">{{ config.value }}</p></div>
+                  <div class="record-copy">
+                    <h3>{{ config.key }}@if (listCount(config) !== null) { <span class="status">List · {{ listCount(config) }}</span> }</h3>
+                    <p class="record-preview">{{ config.value }}</p>
+                  </div>
                   <div class="record-actions">
-                    <button class="button button-quiet" type="button" (click)="editConfig(config)">Edit</button>
+                    <button class="button button-quiet" type="button" (click)="editConfig(config)">{{ listCount(config) !== null ? 'Edit list' : 'Edit' }}</button>
                     <button class="button button-danger" type="button" (click)="deleteConfig(config)">Delete</button>
                   </div>
                 </article>
@@ -105,19 +240,25 @@
               <input id="user-avatar" name="user-avatar" type="url" [(ngModel)]="userDraft.dp" required>
               <label for="user-background">Background URL</label>
               <input id="user-background" name="user-background" type="url" [(ngModel)]="userDraft.background">
-              <label for="user-precedence">Display order</label>
-              <input id="user-precedence" name="user-precedence" type="number" step="1" [(ngModel)]="userDraft.precedence" required>
+              <label for="user-subtitle">Subtitle (shown under the name on the timeline)</label>
+              <input id="user-subtitle" name="user-subtitle" [(ngModel)]="userDraft.subtitle">
               <div class="form-actions">
                 <button class="button button-primary" type="submit" [disabled]="saving || !userDraft.name.trim()">{{ saving ? 'Saving…' : 'Save user' }}</button>
                 <button class="button button-quiet" type="button" [disabled]="saving" (click)="newUser()">{{ userDraft.id ? 'Cancel edit' : 'Clear' }}</button>
               </div>
             </form>
-            <div class="record-list" aria-label="Users">
-              @for (user of users; track user.id) {
-                <article class="record-card">
+            <div class="record-list" aria-label="Users" cdkDropList [cdkDropListData]="users" [cdkDropListDisabled]="saving" (cdkDropListDropped)="dropUser($event)">
+              <p class="hint">Drag ⠿ (or use ↑ ↓) to change the season order. It saves right away.</p>
+              @for (user of users; track user.id; let i = $index; let first = $first; let last = $last) {
+                <article class="record-card sortable-card" cdkDrag [cdkDragData]="user">
+                  <div class="sort-controls">
+                    <button class="drag-handle" type="button" cdkDragHandle [attr.aria-label]="'Drag ' + user.name">⠿</button>
+                    <button class="icon-button" type="button" [disabled]="first || saving" (click)="nudgeUser(i, -1)" [attr.aria-label]="'Move ' + user.name + ' up'">↑</button>
+                    <button class="icon-button" type="button" [disabled]="last || saving" (click)="nudgeUser(i, 1)" [attr.aria-label]="'Move ' + user.name + ' down'">↓</button>
+                  </div>
                   <div class="record-copy">
                     <h3>{{ user.name }} <span class="status" [class.archived]="!isActive(user.active)">{{ isActive(user.active) ? 'Active' : 'Archived' }}</span></h3>
-                    <p class="record-preview">Order {{ user.precedence ?? 0 }} · {{ user.id }}</p>
+                    <p class="record-preview">Season {{ i + 1 }} · {{ user.memoryCount ?? 0 }} memories{{ user.firstDate ? ' · ' + user.firstDate + ' → ' + user.lastDate : '' }}{{ user.subtitle ? ' · “' + user.subtitle + '”' : '' }}</p>
                   </div>
                   <div class="record-actions">
                     <button class="button button-quiet" type="button" (click)="editUser(user)">Edit</button>
@@ -210,9 +351,16 @@
                     <input [id]="'media-url-' + i" [name]="'media-url-' + i" type="url" [(ngModel)]="media.url">
                     <label [for]="'media-caption-' + i">Caption</label>
                     <input [id]="'media-caption-' + i" [name]="'media-caption-' + i" [(ngModel)]="media.caption">
+                    @if (media.url) {
+                      <div class="media-preview">
+                        <span class="hint">Preview (as she will see it)</span>
+                        <app-timeline-media [media]="{ type: media.type, url: media.url, caption: media.caption }"></app-timeline-media>
+                      </div>
+                    }
                     <button class="button button-danger" type="button" (click)="removeMedia(i)">Remove media</button>
                   </div>
                 } @empty { <p class="hint">No media attached.</p> }
+                <p class="hint">Instagram posts and reels, YouTube and Google Drive links play inside the card. For your own files (Cloudflare R2), paste the direct file link and pick IMAGE, VIDEO or AUDIO. Anything else shows as a link.</p>
               </section>
 
               <section class="nested-editor" aria-label="Chat messages">
@@ -258,42 +406,103 @@
       } @else {
         <section id="panel-songs" class="tab-panel" role="tabpanel" aria-labelledby="tab-songs">
           <div class="section-heading">
-            <div><h2>Songs</h2><p>Manage background music and cover tracks.</p></div>
+            <div><h2>Songs</h2><p>Background music, covers, and the party page's songs.</p></div>
             <button class="button button-primary" type="button" (click)="newSong()">New song</button>
           </div>
-          <div class="manager-layout">
+          <div class="manager-layout" [class.has-list-editor]="cutterFile">
             <form class="editor-card" (ngSubmit)="saveSong()">
               <h3>{{ songDraft.id ? 'Edit song' : 'Create song' }}</h3>
-              <label for="song-name">Name</label>
+              <label for="song-name">Name <span class="optional">(shown on the site)</span></label>
               <input id="song-name" name="song-name" [(ngModel)]="songDraft.name" required>
+              <label for="song-type">Type <span class="optional">(pick it before uploading)</span></label>
+              <select id="song-type" name="song-type" [(ngModel)]="songDraft.type" required>
+                @for (type of songTypes; track type) { <option [value]="type">{{ songTypeLabel(type) }}</option> }
+              </select>
               <label for="song-url">Audio URL</label>
               <input id="song-url" name="song-url" type="url" [(ngModel)]="songDraft.r2Url" required>
-              <label for="song-type">Type</label>
-              <select id="song-type" name="song-type" [(ngModel)]="songDraft.type" required>
-                @for (type of songTypes; track type) { <option [value]="type">{{ type === 'bgm' ? 'Background music' : 'Cover' }}</option> }
-              </select>
-              <label for="song-priority">Play order</label>
-              <input id="song-priority" name="song-priority" type="number" step="1" [(ngModel)]="songDraft.priority" required>
+              <div class="upload-box">
+                @if (uploadConfigured) {
+                  @if (songDraft.id && currentFileKey() && !cutterFile) {
+                    <div class="replace-box">
+                      <label class="button button-quiet upload-button" [class.is-busy]="uploadProgress !== null">
+                        {{ uploadProgress !== null && uploadMode === 'replace' ? 'Replacing… ' + uploadProgress + '%' : '🔁 Replace this song\'s audio' }}
+                        <input type="file" [accept]="songFileTypes" (change)="pickSongFile($event, 'replace')" [disabled]="uploadProgress !== null">
+                      </label>
+                      <p class="hint">Overwrites <code>{{ currentFileKey() }}</code> in R2: same name, same link. You can cut the new file first. It must be the same kind of file (a cut is .mp3).</p>
+                    </div>
+                    <p class="hint or-new">Or upload it as a new file:</p>
+                  }
+                  @if (!(cutterFile && uploadMode === 'replace')) {
+                    <label for="song-r2-name">File name in R2 <span class="optional">(empty: uses Name)</span></label>
+                    <input id="song-r2-name" name="song-r2-name" [(ngModel)]="r2FileName" [placeholder]="songDraft.name || 'the file\'s own name'" [disabled]="uploadProgress !== null">
+                    <p class="hint">Saved as <code>{{ r2KeyPreview() }}</code></p>
+                  }
+                  @if (cutterFile) {
+                    @if (uploadMode === 'replace') {
+                      <p class="message warning">Replacing the audio of <strong>{{ songDraft.name }}</strong> ({{ currentFileKey() }}).</p>
+                    }
+                    <app-song-cutter [file]="cutterFile" (done)="uploadSongFile($event)" (cancelled)="cutterFile = null"></app-song-cutter>
+                  } @else {
+                    <label class="button button-quiet upload-button" [class.is-busy]="uploadProgress !== null">
+                      {{ uploadProgress !== null && uploadMode === 'new' ? 'Uploading… ' + uploadProgress + '%' : '⬆ Pick a song file' }}
+                      <input type="file" [accept]="songFileTypes" (change)="pickSongFile($event)" [disabled]="uploadProgress !== null">
+                    </label>
+                  }
+                  @if (uploadProgress !== null) {
+                    <progress max="100" [value]="uploadProgress"></progress>
+                  }
+                  @if (!(cutterFile && uploadMode === 'replace')) {
+                    <p class="hint">Up to 50 MB (mp3, m4a, aac, wav, ogg, opus, flac). You can cut it first (a cut is saved as .mp3) or upload it whole. A new file never replaces an existing one in R2 (use Replace for that), and it fills in the Audio URL. Then press Save song.</p>
+                  }
+                } @else if (uploadConfigured === false) {
+                  <p class="hint">Uploading isn't set up (the R2_* settings are missing on the backend). Paste a link instead.</p>
+                }
+                @if (replacedFile) {
+                  <p class="message success">Replaced the audio of {{ replacedFile }} in R2. Press Save song so the site loads the new version.</p>
+                }
+                @if (uploadedFileName) {
+                  <p class="message success">Uploaded to R2 as {{ uploadedFileName }}. Press Save song to keep it.</p>
+                }
+                @if (uploadError) {
+                  <p class="message error">{{ uploadError }}</p>
+                }
+                @if (songDraft.r2Url) {
+                  <audio class="song-preview" controls preload="none" [src]="songDraft.r2Url"></audio>
+                }
+              </div>
               <div class="form-actions">
                 <button class="button button-primary" type="submit" [disabled]="saving || !songDraft.name.trim() || !songDraft.r2Url.trim()">{{ saving ? 'Saving…' : 'Save song' }}</button>
                 <button class="button button-quiet" type="button" [disabled]="saving" (click)="newSong()">{{ songDraft.id ? 'Cancel edit' : 'Clear' }}</button>
               </div>
             </form>
-            <div class="record-list" aria-label="Songs">
-              @for (song of songs; track song.id) {
-                <article class="record-card">
-                  <div class="record-copy">
-                    <h3>{{ song.name }} <span class="status" [class.archived]="!isActive(song.active)">{{ isActive(song.active) ? 'Active' : 'Archived' }}</span></h3>
-                    <p class="record-preview">{{ song.type }} · order {{ song.priority }}</p>
-                    <p class="record-preview">{{ song.r2Url }}</p>
+            <div class="record-list song-groups">
+              <p class="hint">Each type has its own play order. Drag ⠿ (or use ↑ ↓) within a list; it saves right away.</p>
+              @for (group of songGroups; track group.type) {
+                <section class="song-group" [attr.aria-label]="songTypeLabel(group.type)">
+                  <h3 class="song-group-title">{{ songTypeLabel(group.type) }} <span>{{ group.songs.length }}</span></h3>
+                  <div class="record-list" cdkDropList [cdkDropListData]="group.songs" [cdkDropListDisabled]="saving" (cdkDropListDropped)="dropSong($event, group.songs)">
+                    @for (song of group.songs; track song.id; let i = $index; let first = $first; let last = $last) {
+                      <article class="record-card sortable-card" cdkDrag [cdkDragData]="song">
+                        <div class="sort-controls">
+                          <button class="drag-handle" type="button" cdkDragHandle [attr.aria-label]="'Drag ' + song.name">⠿</button>
+                          <button class="icon-button" type="button" [disabled]="first || saving" (click)="nudgeSong(group.songs, i, -1)" [attr.aria-label]="'Move ' + song.name + ' up'">↑</button>
+                          <button class="icon-button" type="button" [disabled]="last || saving" (click)="nudgeSong(group.songs, i, 1)" [attr.aria-label]="'Move ' + song.name + ' down'">↓</button>
+                        </div>
+                        <div class="record-copy">
+                          <h3>{{ song.name }} <span class="status" [class.archived]="!isActive(song.active)">{{ isActive(song.active) ? 'Active' : 'Archived' }}</span></h3>
+                          <p class="record-preview">Plays #{{ i + 1 }}</p>
+                          <p class="record-preview">{{ song.r2Url }}</p>
+                        </div>
+                        <div class="record-actions">
+                          <button class="button button-quiet" type="button" (click)="editSong(song)">Edit</button>
+                          <button class="button" [class.button-danger]="isActive(song.active)" [class.button-quiet]="!isActive(song.active)" type="button" (click)="toggleSongArchive(song)">{{ isActive(song.active) ? 'Archive' : 'Restore' }}</button>
+                        </div>
+                      </article>
+                    } @empty {
+                      <p class="empty-state">No {{ songTypeLabel(group.type).toLowerCase() }} songs yet.</p>
+                    }
                   </div>
-                  <div class="record-actions">
-                    <button class="button button-quiet" type="button" (click)="editSong(song)">Edit</button>
-                    <button class="button" [class.button-danger]="isActive(song.active)" [class.button-quiet]="!isActive(song.active)" type="button" (click)="toggleSongArchive(song)">{{ isActive(song.active) ? 'Archive' : 'Restore' }}</button>
-                  </div>
-                </article>
-              } @empty {
-                <p class="empty-state">No songs found.</p>
+                </section>
               }
             </div>
           </div>

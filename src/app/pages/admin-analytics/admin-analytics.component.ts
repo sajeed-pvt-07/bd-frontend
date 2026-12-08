@@ -136,11 +136,16 @@ export class AdminAnalyticsComponent implements OnInit {
     const labels: Record<string, string> = {
       home: 'Home',
       'birthday-celebration': 'Birthday',
+      cake: 'Cake (3D)',
       'user-selection': 'Selection',
       greeting: 'Greeting',
       timeline: 'Timeline',
+      'next-season': 'Next Season',
       'thank-you': 'Thank You',
+      'write-back': 'Write Back',
       'open-when': 'Open When',
+      party: 'Party',
+      countdown: 'Countdown',
     };
     return labels[page] ?? page;
   }
@@ -148,7 +153,11 @@ export class AdminAnalyticsComponent implements OnInit {
   eventLabel(type: string): string {
     const labels: Record<string, string> = {
       OPEN_WHEN_NOTE_OPEN: 'Open When note opened',
+      CAKE_CANDLES_OUT: 'Candles blown out',
+      CAKE_CUT: 'Cake cut',
       JOURNEY_REPLAY: 'Journey replayed',
+      WRITE_BACK_SEND: 'Reply sent',
+      WRITE_BACK_SKIP: 'Reply skipped',
     };
     return labels[type] ?? type.replaceAll('_', ' ').toLocaleLowerCase();
   }

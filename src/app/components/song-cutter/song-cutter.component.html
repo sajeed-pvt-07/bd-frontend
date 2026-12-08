@@ -1,0 +1,76 @@
+<section class="cutter" aria-label="Cut the song before uploading">
+  <header class="cutter-head">
+    <strong>✂ {{ file.name }}</strong>
+    <span>{{ loading() ? 'Loading waveform…' : time(duration()) }}</span>
+  </header>
+
+  <div #wave class="cutter-wave" [class.is-hidden]="loadError() && !duration()"></div>
+
+  @if (loadError()) {
+    <p class="cutter-error">{{ loadError() }}</p>
+  }
+
+  @if (!loading() && duration()) {
+    <p class="cutter-hint">Drag the pink box (or its edges) to choose the part. Click the waveform to move the playhead.</p>
+
+    <div class="cutter-row">
+      <button type="button" class="cbtn" (click)="togglePreview()">{{ playing() ? '⏸ Pause' : '▶ Play selection' }}</button>
+      <button type="button" class="cbtn" (click)="previewEnding()">Hear the ending</button>
+      <span class="cutter-now">at {{ time(position()) }}</span>
+    </div>
+
+    <div class="cutter-grid">
+      <label>
+        Start (s)
+        <input type="number" min="0" step="0.1" [ngModel]="start()" (ngModelChange)="onStartInput($event)">
+      </label>
+      <label>
+        End (s)
+        <input type="number" min="0" step="0.1" [ngModel]="end()" (ngModelChange)="onEndInput($event)">
+      </label>
+      <button type="button" class="cbtn" (click)="setStartHere()">⇤ Start at playhead</button>
+      <button type="button" class="cbtn" (click)="setEndHere()">End at playhead ⇥</button>
+      <label>
+        Fade in
+        <select [(ngModel)]="fadeIn">
+          @for (s of fadeChoices; track s) { <option [ngValue]="s">{{ s ? s + ' s' : 'None' }}</option> }
+        </select>
+      </label>
+      <label>
+        Fade out
+        <select [(ngModel)]="fadeOut">
+          @for (s of fadeChoices; track s) { <option [ngValue]="s">{{ s ? s + ' s' : 'None' }}</option> }
+        </select>
+      </label>
+    </div>
+
+    <label class="cutter-zoom">
+      Zoom
+      <input type="range" min="0" max="200" step="10" [(ngModel)]="zoom" (input)="onZoom()">
+    </label>
+
+    <p class="cutter-summary">
+      Selected {{ time(start()) }} → {{ time(end()) }} ({{ time(end() - start()) }} long)
+    </p>
+
+    @if (encoding() !== null) {
+      <progress max="1" [value]="encoding()"></progress>
+      <p class="cutter-hint">Making the MP3… {{ ((encoding() ?? 0) * 100).toFixed(0) }}%</p>
+    } @else if (result()) {
+      <div class="cutter-result">
+        <p>Your cut ({{ sizeLabel(result()!.file.size) }}), fades included. Have a listen:</p>
+        <audio controls [src]="result()!.url"></audio>
+      </div>
+    }
+  }
+
+  <div class="cutter-actions">
+    @if (result()) {
+      <button type="button" class="cbtn cbtn-primary" (click)="uploadCut()">⬆ Upload this cut</button>
+    } @else if (!loading() && duration()) {
+      <button type="button" class="cbtn cbtn-primary" [disabled]="encoding() !== null" (click)="makeCut()">✂ Make the cut</button>
+    }
+    <button type="button" class="cbtn" [disabled]="encoding() !== null" (click)="uploadWhole()">Upload whole file instead</button>
+    <button type="button" class="cbtn cbtn-quiet" [disabled]="encoding() !== null" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</section>

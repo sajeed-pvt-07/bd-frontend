@@ -186,6 +186,35 @@
   background: color-mix(in srgb, var(--surface) 86%, var(--bg));
 }
 
+// The way to the party: the main button here, on its own line so it stands out.
+.party-link {
+  order: -1;
+  flex-basis: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  border: 0;
+  background: linear-gradient(135deg, #ff4fa3, #7c5cff);
+  color: #fff;
+  font-size: 15px;
+  box-shadow: 0 8px 24px rgba(255, 79, 163, 0.35);
+  animation: party-glow 2.4s ease-in-out infinite;
+
+  &:hover {
+    background: linear-gradient(135deg, #ff4fa3, #7c5cff);
+  }
+}
+
+@keyframes party-glow {
+  0%, 100% { box-shadow: 0 8px 24px rgba(255, 79, 163, 0.3); }
+  50% { box-shadow: 0 8px 34px rgba(255, 79, 163, 0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-link {
+    animation: none;
+  }
+}
+
 @keyframes note-open {
   from {
     opacity: 0;

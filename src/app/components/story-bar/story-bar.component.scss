@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+.story-line {
+  margin: 0 0 22px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+}

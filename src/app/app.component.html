@@ -18,8 +18,9 @@
       <div class="cloud cloud-three"></div>
     </div>
 
+    <!-- The party page is always its own dark room, so no theme switch there. -->
     <button
-      *ngIf="!isAdminPage"
+      *ngIf="!isAdminPage && !isPartyPage"
       class="theme-toggle"
       type="button"
       (click)="toggleTheme()"
@@ -32,7 +33,7 @@
     </button>
 
     <button
-      *ngIf="!isAdminPage"
+      *ngIf="!isAdminPage && !lockScreen"
       class="tour-button"
       type="button"
       (click)="startTour()"
@@ -42,12 +43,17 @@
       <lucide-icon name="info"></lucide-icon>
     </button>
 
-    <button type="button" class="back-button" *ngIf="!isAdminPage && !isHomePage" (click)="navigateBack()" title="Go back" aria-label="Go back to previous page">
+    <button type="button" class="back-button" *ngIf="!isAdminPage && !isHomePage && !lockScreen" (click)="navigateBack()" title="Go back" aria-label="Go back to previous page">
         <lucide-icon name="arrow-left"></lucide-icon>
     </button>
 
     <div id="main-content" tabindex="-1">
-      <router-outlet></router-outlet>
+      @switch (lockScreen) {
+        @case ('lock') { <app-lock-screen></app-lock-screen> }
+        @case ('loading') { <div class="lock-loading"><app-loading-indicator></app-loading-indicator></div> }
+        @default { <router-outlet></router-outlet> }
+      }
     </div>
-    <app-music-player *ngIf="!isAdminPage"></app-music-player>
+    <app-music-player *ngIf="!isAdminPage && !isPartyPage && !lockScreen"></app-music-player>
+    <app-journey-progress *ngIf="!isAdminPage && !lockScreen"></app-journey-progress>
 </div>

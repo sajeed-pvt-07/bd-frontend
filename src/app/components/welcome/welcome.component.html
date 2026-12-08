@@ -7,6 +7,9 @@
        <h1 class="wish">{{ (config$ | async)?.get('wish-text') }}</h1>
     </div>
 
-    <button class="celebrate-button" (click)="celebrate()" title="Start the birthday surprise" aria-label="Start the birthday surprise">Start the surprise 🎈</button>
+    <button class="celebrate-button" (click)="celebrate()">{{ (config$ | async)?.get('welcome-start-button') }}</button>
+    @if (resumeUrl && (config$ | async)?.get('welcome-resume-button')) {
+      <button class="resume-button" type="button" (click)="resume()">{{ (config$ | async)?.get('welcome-resume-button') }}</button>
+    }
   }
 </div>

@@ -27,12 +27,15 @@
   text-align: center;
 }
 
-.users{
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    row-gap: 16px;
-    justify-items: center;
-    width: min(75%, 640px);
+// Same grid as before the seasons work: two wide columns, cards centred in each.
+// grid-auto-rows: 1fr keeps every card the same height, whatever its text.
+.users {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  row-gap: 16px;
+  justify-items: center;
+  width: min(75%, 640px);
 }
 
 .selected-action {

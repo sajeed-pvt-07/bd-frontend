@@ -29,10 +29,12 @@ describe('OpenWhenComponent', () => {
     fixture.detectChanges();
   });
 
-  it('shows a configuration message when database notes are missing', () => {
+  it('shows the empty state when no notes are configured', () => {
+    configs.next(new Map([['open-when-empty-text', 'Notes coming soon']]));
+    fixture.detectChanges();
+
     expect(fixture.nativeElement.querySelectorAll('.note-card').length).toBe(0);
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
-      .toContain('not been configured');
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Notes coming soon');
   });
 
   it('opens and closes a note accessibly', () => {
@@ -98,11 +100,12 @@ describe('OpenWhenComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Open when you need a pause');
   });
 
-  it('shows an error instead of hiding malformed database notes', () => {
-    configs.next(new Map([['open-when-notes', '{not json}']]));
+  it('shows the friendly error text, and logs the real problem, when the notes are malformed', () => {
+    const warn = spyOn(console, 'warn');
+    configs.next(new Map([['open-when-notes', '{not json}'], ['open-when-error-text', 'Kuch gadbad hai']]));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
-      .toContain('not valid JSON');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Kuch gadbad hai');
+    expect(warn).toHaveBeenCalledWith(jasmine.stringContaining('not valid JSON'));
   });
 });

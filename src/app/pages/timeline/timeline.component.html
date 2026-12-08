@@ -1,25 +1,35 @@
 <main class="timeline-page">
+  @if (configs$ | async; as configs) {
   <header class="timeline-header memory-header">
     <div>
-      <h1>{{ (selectedUser$ | async)?.name || 'Memories' }}</h1>
-      <p>Little moments, saved in order.</p>
+      <h1>{{ (selectedUser$ | async)?.name || configs.get('timeline-default-title') }}</h1>
+      <p>{{ (selectedUser$ | async)?.subtitle || configs.get('timeline-default-subtitle') }}</p>
     </div>
   </header>
-  <button type="button" class="timeline-scroll-cue" (click)="scrollToEnding()">
-    <span>Scroll down for the next page</span>
+  <button type="button" class="timeline-scroll-cue" [class.is-hidden]="endingInView()" (click)="scrollToEnding()">
+    <span>{{ configs.get('timeline-scroll-cue') }}</span>
     <span aria-hidden="true">↓</span>
   </button>
 
   @if (hasError$ | async) {
-    <section class="state-panel">Could not load the timeline right now.</section>
+    <section class="state-panel">{{ configs.get('timeline-error-text') }}</section>
   } @else {
     @if (viewModel$ | async; as vm) {
       @if (vm.specialItems.length) {
         <section class="special-section">
           <article class="special-card" *ngFor="let item of vm.specialItems">
-            <span class="special-label">Special</span>
+            <span class="special-label">{{ configs.get('timeline-special-label') }}</span>
             <h2>{{ item.title }}</h2>
             <p>{{ item.description }}</p>
+
+            <div class="media-list" *ngIf="item.media?.length">
+              <app-timeline-media
+                *ngFor="let media of item.media"
+                [media]="media"
+                [openText]="configs.get('timeline-media-open-text') ?? ''"
+                [loadingText]="configs.get('timeline-media-loading-text') ?? ''"
+              ></app-timeline-media>
+            </div>
 
             <blockquote *ngIf="item.takeaway">
               {{ item.takeaway }}
@@ -53,22 +63,34 @@
           ></ngx-timeline>
         </section>
       } @else if (!vm.specialItems.length && !vm.undatedItems.length) {
-        <section class="state-panel">No timeline items yet.</section>
+        <section class="state-panel">{{ configs.get('timeline-empty-text') }}</section>
       }
     } @else {
       <section class="loading-shell">
-        <app-loading-indicator label="Loading moments..."></app-loading-indicator>
+        <app-loading-indicator [label]="configs.get('timeline-loading-text') ?? ''"></app-loading-indicator>
       </section>
     }
   }
 
-  <footer class="timeline-ending" id="timeline-ending">
-    <p>Ready for the next page?</p>
-    <button type="button" class="ending-button" (click)="continueToThankYou()">
-      <span>One last thing</span>
-      <span aria-hidden="true">→</span>
-    </button>
+  <footer class="timeline-ending" id="timeline-ending" #ending>
+    @if (ending$ | async; as ending) {
+      @if (ending.next; as next) {
+        <p>{{ text(configs.get('timeline-wrap-text'), { name: displayName(ending.current?.user?.name) }) }}</p>
+        <button type="button" class="ending-button ending-button-primary" (click)="goToNextSeason(next)">
+          {{ text(configs.get('timeline-next-button'), { season: next.label, name: displayName(next.user.name) }) }}
+        </button>
+        <button type="button" class="ending-link" (click)="continueToNextSeason()">
+          {{ configs.get('timeline-last-button') }}
+        </button>
+      } @else {
+        <p>{{ configs.get('timeline-all-done-text') }}</p>
+        <button type="button" class="ending-button ending-button-primary" (click)="continueToNextSeason()">
+          {{ configs.get('timeline-last-button') }}
+        </button>
+      }
+    }
   </footer>
+  }
 </main>
 
 <ng-template #eventTemplate let-event="event">
@@ -80,25 +102,24 @@
 </ng-template>
 
 <ng-template #timelineCardTemplate let-item="item">
-  <article class="timeline-card" [class.has-chat]="(item.chats?.length ?? 0) > 0">
+  <article class="timeline-card" [class.has-chat]="(item.chats?.length ?? 0) > 0" [class.is-special]="item.special">
     <div class="card-heading">
-      <span class="date-chip" *ngIf="item.eventDate">{{ item.eventDate | date: 'd MMM y' }}</span>
+      <div class="card-chips">
+        <span class="date-chip" *ngIf="item.eventDate">{{ item.eventDate | date: 'd MMM y' }}</span>
+        <span class="special-label" *ngIf="item.special">{{ (configs$ | async)?.get('timeline-special-label') }}</span>
+      </div>
       <h2>{{ item.title }}</h2>
     </div>
 
     <p class="description">{{ item.description }}</p>
 
     <div class="media-list" *ngIf="item.media?.length">
-      <a
-        class="media-link"
+      <app-timeline-media
         *ngFor="let media of item.media"
-        [href]="media.url"
-        target="_blank"
-        rel="noreferrer"
-      >
-        <span>{{ media.type }}</span>
-        <strong>{{ media.caption || media.url }}</strong>
-      </a>
+        [media]="media"
+        [openText]="(configs$ | async)?.get('timeline-media-open-text') ?? ''"
+        [loadingText]="(configs$ | async)?.get('timeline-media-loading-text') ?? ''"
+      ></app-timeline-media>
     </div>
 
     <div class="chat-list" *ngIf="item.chats?.length">

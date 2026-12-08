@@ -1,28 +1,35 @@
 <div class="user-selection-container">
-  <h2 class="selection-title">Who's joining the celebration today?</h2>
-  <p class="selection-hint">Choose a profile to continue to the greeting.</p>
-  @if (loading$ | async) {
-    <app-loading-indicator label="Loading profiles..."></app-loading-indicator>
-  } @else {
-    <div class="users">
-      @for (user of users$ | async; track user.id) {
-        <app-user-profile
-          [user]="user"
-          [selected]="user === selectedUser"
-          (userSelected)="onUserSelected($event)"
-        >
-        </app-user-profile>
-      }
-    </div>
-  }
+  @if (configs$ | async; as configs) {
+    <h2 class="selection-title">{{ configs.get('profiles-heading') }}</h2>
+    <p class="selection-hint">{{ configs.get('profiles-hint') }}</p>
 
-  <button
-    class="selected-action proceed-button"
-    *ngIf="selectedUser"
-    (click)="goToGreeting()"
-    title="Continue to the greeting"
-    aria-label="Continue to the greeting"
-  >
-    <span class="name">{{ selectedUser.name }}</span> is ready to celebrate? Let's go!
-  </button>
+    @if (loading$ | async) {
+      <app-loading-indicator [label]="configs.get('profiles-loading-text') ?? ''"></app-loading-indicator>
+    } @else {
+      @if (seasons$ | async; as seasons) {
+        <app-story-bar [text]="statsText(configs.get('profiles-stats-text'), stats$ | async)"></app-story-bar>
+
+        <div class="users">
+          @for (season of seasons; track season.user.id) {
+            <app-user-profile
+              [user]="season.user"
+              [season]="season"
+              [watchedLabel]="configs.get('profiles-watched-label') ?? ''"
+              [selected]="season.user === selectedUser"
+              (userSelected)="onUserSelected($event)"
+            >
+            </app-user-profile>
+          }
+        </div>
+      }
+    }
+
+    <button
+      class="selected-action proceed-button"
+      *ngIf="selectedUser"
+      (click)="goToGreeting()"
+    >
+      {{ continueText(configs.get('profiles-continue-text')) }}
+    </button>
+  }
 </div>

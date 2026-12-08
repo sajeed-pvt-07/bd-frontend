@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { isAdminDevice } from '../utils/admin-device';
+import { SiteLockService } from './site-lock.service';
 
 type AnalyticsEventType =
   | 'SESSION_START'
@@ -17,15 +19,20 @@ type AnalyticsEventType =
   | 'GREETING_CONTINUE'
   | 'BIRTHDAY_BALLOON_POP'
   | 'BIRTHDAY_COMPLETE'
+  | 'CAKE_CANDLES_OUT'
+  | 'CAKE_CUT'
   | 'OPEN_WHEN_NOTE_OPEN'
   | 'JOURNEY_REPLAY'
   | 'TOUR_START'
-  | 'TOUR_SKIP';
+  | 'TOUR_SKIP'
+  | 'WRITE_BACK_SEND'
+  | 'WRITE_BACK_SKIP';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly siteLock = inject(SiteLockService);
   private readonly endpoint = `${environment.backendUrl}v1/analytics/events`;
   private readonly visitorId = this.getOrCreateId('localStorage', 'analytics-visitor-id');
   private readonly initialSession = this.getSessionId();
@@ -68,6 +75,11 @@ export class AnalyticsService {
     }
   }
 
+  /** The anonymous ids analytics already uses, so a reply can be matched with its visit. */
+  ids(): { visitorId: string; sessionId: string } {
+    return { visitorId: this.visitorId, sessionId: this.sessionId };
+  }
+
   track(
     type: AnalyticsEventType,
     details: { song?: string; durationSeconds?: number; profileName?: string } = {},
@@ -75,8 +87,15 @@ export class AnalyticsService {
     this.record(type, details);
   }
 
+  /** Re-records the current page, e.g. when the lock screen gives way to the site. */
+  refreshPage(): void {
+    if (this.started) this.onNavigation(this.router.url);
+  }
+
   private onNavigation(url: string): void {
-    const page = this.getPageName(url);
+    const routePage = this.getPageName(url);
+    // While the countdown / lock screen covers the site, the visit is to that screen, not the route.
+    const page = routePage && this.siteLock.showingLock() ? 'countdown' : routePage;
     if (!page) {
       if (url.split(/[?#]/, 1)[0].split('/').filter(Boolean)[0] === 'admin') {
         this.closeCurrentPage();
@@ -141,11 +160,15 @@ export class AnalyticsService {
     if (
       firstSegment === 'greeting' ||
       firstSegment === 'timeline' ||
+      firstSegment === 'next-season' ||
       firstSegment === 'thank-you' ||
-      firstSegment === 'open-when'
+      firstSegment === 'write-back' ||
+      firstSegment === 'open-when' ||
+      firstSegment === 'party'
     ) {
       return firstSegment;
     }
+    // The 3D cake lives at /birthday-celebration now (/cake only redirects there).
     if (['home', 'birthday-celebration', 'user-selection'].includes(firstSegment)) {
       return firstSegment;
     }
@@ -174,6 +197,8 @@ export class AnalyticsService {
     type: AnalyticsEventType,
     details: { song?: string; durationSeconds?: number; profileName?: string },
   ): void {
+    // The admin's own browsers stay out of analytics (and so out of visit notifications).
+    if (isAdminDevice()) return;
     const event = this.createPayload(type, details);
     this.touchSession();
     this.http.post(this.endpoint, event).subscribe({
@@ -199,6 +224,7 @@ export class AnalyticsService {
     type: AnalyticsEventType,
     details: { song?: string; durationSeconds?: number; profileName?: string },
   ): void {
+    if (isAdminDevice()) return;
     const event = this.createPayload(type, details);
     this.touchSession();
     const body = new Blob([JSON.stringify(event)], { type: 'application/json' });

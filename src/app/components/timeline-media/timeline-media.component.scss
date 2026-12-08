@@ -1,0 +1,194 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.media-figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.media-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--primary-hover) 18%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+}
+
+.media-native {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  background: #000;
+}
+
+img.media-native {
+  background: transparent;
+}
+
+.media-audio {
+  width: 100%;
+}
+
+.media-embed {
+  position: relative;
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  // Shorts and other upright videos: phone-sized instead of filling the card's width.
+  &.is-portrait {
+    max-width: 320px;
+    margin: 0 auto;
+  }
+
+  // Until Instagram reports its real height.
+  &.is-instagram {
+    height: 560px;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
+
+// Photos have no known size before they load: hold some space so the card doesn't jump.
+.media-photo.is-loading {
+  min-height: 220px;
+}
+
+// The real content stays invisible under the placeholder, then fades in once ready.
+.media-frame iframe,
+.media-frame img {
+  transition: opacity 320ms ease;
+}
+
+.media-frame.is-loading iframe,
+.media-frame.is-loading img {
+  opacity: 0;
+}
+
+.media-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  // Never block taps meant for the player underneath.
+  pointer-events: none;
+  background:
+    linear-gradient(
+      110deg,
+      transparent 30%,
+      color-mix(in srgb, var(--primary-hover) 14%, transparent) 50%,
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--surface) 70%, transparent);
+  background-size: 220% 100%, auto;
+  animation: media-shimmer 1.6s linear infinite;
+}
+
+.media-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid color-mix(in srgb, var(--primary-hover) 25%, transparent);
+  border-top-color: var(--primary-hover);
+  border-radius: 50%;
+  animation: media-spin 0.9s linear infinite;
+}
+
+.media-placeholder-text {
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+@keyframes media-shimmer {
+  from {
+    background-position: 120% 0, 0 0;
+  }
+  to {
+    background-position: -120% 0, 0 0;
+  }
+}
+
+@keyframes media-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-placeholder {
+    animation: none;
+  }
+
+  .media-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .media-frame iframe,
+  .media-frame img {
+    transition: none;
+  }
+}
+
+.media-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.media-caption {
+  color: var(--text);
+}
+
+.media-open {
+  color: var(--primary-hover);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+.media-link {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary-hover) 18%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  color: var(--text);
+  text-decoration: none;
+
+  span {
+    color: var(--primary-hover);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}

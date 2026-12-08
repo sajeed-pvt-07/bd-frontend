@@ -1,9 +1,10 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { map, tap } from 'rxjs';
 import { ConfigService } from '../../services/config.service';
 import { AnalyticsService } from '../../services/analytics.service';
+import { JourneyProgressService } from '../../services/journey-progress.service';
 
 interface OpenWhenNote {
   id: string;
@@ -22,10 +23,13 @@ interface OpenWhenNote {
 export class OpenWhenComponent {
   private readonly configService = inject(ConfigService);
   private readonly analyticsService = inject(AnalyticsService);
+  private readonly journeyProgress = inject(JourneyProgressService);
   private readonly openedNoteIds = new Set<string>();
 
   readonly viewModel$ = this.configService.getConfigs().pipe(
-    map((configs) => this.createViewModel(configs.get('open-when-notes'))),
+    map((configs) => ({ configs, ...this.createViewModel(configs.get('open-when-notes')) })),
+    // The exact problem is for the admin; she only sees the friendly open-when-error-text.
+    tap((viewModel) => viewModel.error && console.warn(`open-when-notes config: ${viewModel.error}`)),
   );
 
   toggleNote(noteId: string): void {
@@ -39,6 +43,7 @@ export class OpenWhenComponent {
 
   replayJourney(): void {
     this.analyticsService.track('JOURNEY_REPLAY');
+    this.journeyProgress.reset();
   }
 
   isNoteOpen(noteId: string): boolean {
@@ -50,7 +55,7 @@ export class OpenWhenComponent {
     error: string | null;
   } {
     if (!value?.trim()) {
-      return { notes: [], error: 'Open-when notes have not been configured yet.' };
+      return { notes: [], error: null };
     }
 
     try {

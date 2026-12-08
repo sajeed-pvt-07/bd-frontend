@@ -1,0 +1,276 @@
+@use '../../../variables' as *;
+
+// Always the site's dark theme here (the page sets it on <html> while the 3D cake shows), so every
+// colour below comes from the same tokens as the rest of the site: lavender buttons, purple-black sky.
+$ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+.cake-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  // The headline and the controls stack together at the top: the table is a thin strip at the
+  // bottom with the cake standing on it, so nothing else fits down there.
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: max(74px, env(safe-area-inset-top));
+  color: var(--text);
+  // The site's night (dark theme background), with a spotlight overhead: a small bright glow at
+  // the top, its narrow cone falling onto the cake, and a faint wash on the wall behind it
+  // (measured off the reference photo). Last, the white table's light bouncing onto the wall just
+  // above its far edge (87% down).
+  background:
+    radial-gradient(ellipse 6% 9% at 50% 0%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.12) 55%, transparent 100%),
+    radial-gradient(ellipse 18% 70% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.035) 45%, rgba(255, 255, 255, 0.01) 75%, transparent 100%),
+    radial-gradient(ellipse 30% 55% at 50% 45%, rgba(255, 255, 255, 0.03) 0%, transparent 100%),
+    radial-gradient(ellipse 60% 16% at 50% 87%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 55%, transparent 100%),
+    var(--bg);
+  user-select: none;
+  -webkit-user-select: none;
+
+  // The candles' warm halo on the wall behind the cake, while they burn.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 22% 18% at 50% 61%, rgba(255, 150, 70, 0.32) 0%, rgba(255, 130, 50, 0.1) 50%, transparent 100%),
+      radial-gradient(ellipse 60% 40% at 50% 62%, rgba(255, 130, 50, 0.1) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 1.4s ease;
+  }
+
+  &.is-candlelit::before { opacity: 1; }
+}
+
+.cake-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 900ms ease;
+
+  &.is-ready { opacity: 1; }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &.can-spin { cursor: grab; }
+    &.can-spin:active { cursor: grabbing; }
+  }
+}
+
+.cake-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+}
+
+// Headline like the other pages': a small spaced-out label, then the big handwritten line.
+.cake-copy {
+  position: relative;
+  z-index: 3;
+  width: min(640px, calc(100% - 40px));
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+
+  h1 {
+    margin: 6px 0 0;
+    font-family: $cursive-font;
+    font-size: clamp(34px, 7.4vw, 54px);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+
+.cake-copy-inner {
+  animation: copy-in 700ms $ease both;
+}
+
+.cake-eyebrow {
+  margin: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cake-text {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+@keyframes copy-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.cake-panel {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  // Nothing sits beside it, so it can use the width (the hint fits on one line on a phone).
+  width: min(420px, calc(100% - 40px));
+  margin-top: 18px;
+  text-align: center;
+
+  > * { animation: copy-in 600ms $ease both; }
+}
+
+// The site's main button (as on the greeting page): a lavender pill with a light sweep on hover.
+.cake-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 168px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: 0 12px 24px var(--shadow);
+  font: 800 1rem $font-body;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-120%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, white 54%, transparent), transparent);
+    transition: transform 520ms ease;
+  }
+
+  span {
+    position: relative;
+    z-index: 1;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    background: var(--primary-hover);
+    box-shadow: 0 16px 30px var(--shadow);
+  }
+
+  &:hover::before { transform: translateX(120%); }
+  &:active { transform: scale(0.97); }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+// Small info pills, in the site's card colours.
+.cake-chip,
+.cake-badge {
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.cake-chip {
+  padding: 8px 14px;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.cake-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  animation: copy-in 700ms $ease both;
+}
+
+.cake-swipe::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  vertical-align: middle;
+  animation: swipe-hint 1.6s ease-in-out infinite;
+}
+
+@keyframes swipe-hint {
+  0% { transform: translateY(-6px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+
+.cake-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.cake-meter {
+  width: 180px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 15%, transparent);
+
+  span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-hover), var(--primary));
+    transform-origin: left;
+    transition: transform 80ms linear;
+  }
+}
+
+.cake-dots {
+  display: flex;
+  gap: 10px;
+
+  span {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    border-radius: 50%;
+    transition: background 300ms ease, transform 300ms $ease;
+
+    &.done { background: var(--primary); border-color: var(--primary); transform: scale(1.15); }
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cake-swipe::before { animation: none; }
+  .cake-button::before { transition: none; }
+}

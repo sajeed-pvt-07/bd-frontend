@@ -444,3 +444,282 @@ label {
     min-height: 2rem;
   }
 }
+
+.media-preview {
+  display: grid;
+  gap: 6px;
+  max-width: 440px;
+}
+
+.reply-list {
+  max-width: 760px;
+}
+
+.reply-reaction {
+  margin-right: 6px;
+  font-size: 22px;
+  vertical-align: middle;
+}
+
+.reply-message {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.reply-visitor {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.notify-result {
+  max-width: 760px;
+}
+
+.device-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  max-width: 760px;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px dashed #c9d1dc;
+  border-radius: 12px;
+  font-size: 13px;
+
+  p {
+    flex: 1 1 320px;
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.lock-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.lock-mode {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #e1e5eb;
+  border-radius: .75rem;
+  background: #fff;
+  color: #1a2737;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 18px rgb(26 39 55 / 4%);
+
+  span {
+    color: #5c6b7a;
+    font-size: 13px;
+  }
+
+  &.active {
+    border-color: #3282b8;
+    box-shadow: 0 0 0 2px rgb(50 130 184 / 35%);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// Quick buttons for the list configs, above the configs list.
+.list-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 0 1rem;
+  color: #526170;
+  font-size: .84rem;
+  font-weight: 650;
+
+  .button.active {
+    border-color: #28384d;
+    background: #28384d;
+    color: #fff;
+  }
+}
+
+// While a list is open, its editor gets the wider column and grows with the page
+// (no inner scroll box), so dragging an item near the edge scrolls the page.
+.manager-layout.has-list-editor {
+  // Phones keep the single column (the media query below the base layout).
+  @media (min-width: 801px) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .editor-card {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+// Drag-and-drop rows (Users, Songs).
+.sortable-card {
+  justify-content: flex-start;
+
+  .record-copy {
+    flex: 1;
+  }
+}
+
+.sort-controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+}
+
+.drag-handle {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: .35rem;
+  background: transparent;
+  color: #7a8696;
+  cursor: grab;
+  font-size: 1.15rem;
+  // Lets a finger drag the handle on a phone instead of scrolling the page.
+  touch-action: none;
+
+  &:hover {
+    background: #eef1f5;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.icon-button {
+  width: 1.8rem;
+  height: 1.6rem;
+  border: 1px solid #cbd2dc;
+  border-radius: .35rem;
+  background: #fff;
+  color: #28384d;
+  cursor: pointer;
+  font: inherit;
+  font-size: .75rem;
+
+  &:disabled {
+    opacity: .35;
+    cursor: default;
+  }
+}
+
+.record-card.cdk-drag-preview {
+  box-sizing: border-box;
+  border-color: #426f9f;
+  box-shadow: 0 12px 28px rgb(26 39 55 / 18%);
+}
+
+.record-card.cdk-drag-placeholder {
+  opacity: .3;
+}
+
+.record-card.cdk-drag-animating,
+.record-list.cdk-drop-list-dragging .record-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, .2, 1);
+}
+
+// Song upload (Cloudflare R2).
+.upload-box {
+  display: grid;
+  gap: .45rem;
+}
+
+.upload-button {
+  position: relative;
+  justify-self: start;
+  cursor: pointer;
+
+  input[type='file'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-height: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &.is-busy {
+    cursor: progress;
+    opacity: .8;
+  }
+}
+
+.upload-box progress {
+  width: 100%;
+  height: .5rem;
+}
+
+.song-preview {
+  width: 100%;
+}
+
+// The song form gets room for the cutter; the cutter's own controls must never overflow it.
+.editor-card app-song-cutter {
+  min-width: 0;
+}
+
+.song-groups {
+  gap: 1.1rem;
+}
+
+.song-group {
+  display: grid;
+  gap: .5rem;
+}
+
+.song-group-title {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0;
+  color: #28384d;
+  font-size: .95rem;
+
+  span {
+    padding: .05rem .45rem;
+    border-radius: 999px;
+    background: #eef1f5;
+    color: #697586;
+    font-size: .75rem;
+  }
+}
+
+.replace-box {
+  display: grid;
+  gap: .35rem;
+  padding: .7rem;
+  border: 1px dashed #cbd2dc;
+  border-radius: .55rem;
+  background: #fbfcfd;
+}
+
+.or-new {
+  margin-top: .3rem;
+}
+
+.message.warning {
+  margin: 0;
+  padding: .5rem .7rem;
+  border-radius: .45rem;
+  background: #fff7e6;
+  color: #7a4d00;
+  font-size: .84rem;
+}

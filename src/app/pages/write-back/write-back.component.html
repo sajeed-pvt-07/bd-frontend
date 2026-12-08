@@ -1,0 +1,108 @@
+<main class="write-back-page">
+  @if (viewModel$ | async; as vm) {
+    @if (state() === 'sent') {
+      <section class="write-back-card write-back-sent" role="status">
+        <h1>{{ vm.configs.get('write-back-sent-heading') }}</h1>
+        @if (vm.configs.get('write-back-sent-text')) {
+          <p>{{ vm.configs.get('write-back-sent-text') }}</p>
+        }
+        <a class="write-back-button write-back-primary" routerLink="/open-when">{{ vm.configs.get('write-back-next-link') }}</a>
+      </section>
+    } @else {
+      <header class="write-back-header">
+        @if (vm.configs.get('write-back-eyebrow')) {
+          <span class="write-back-eyebrow">{{ vm.configs.get('write-back-eyebrow') }}</span>
+        }
+        <h1>{{ vm.configs.get('write-back-heading') }}</h1>
+      </header>
+
+      <form class="write-back-card" (submit)="$event.preventDefault(); send()">
+        @if (vm.reactions.length) {
+          <fieldset class="write-back-group write-back-reactions-group">
+            <legend>{{ vm.configs.get('write-back-reaction-label') }}</legend>
+            <div class="write-back-reactions" [style.--reaction-columns]="reactionColumns(vm.reactions.length)">
+              @for (option of vm.reactions; track option.emoji; let i = $index) {
+                <span #slot class="reaction-slot" [class.is-peeked]="peeked() === option.emoji">
+                  <button
+                    type="button"
+                    class="reaction"
+                    [class.is-picked]="reaction() === option.emoji"
+                    [attr.aria-pressed]="reaction() === option.emoji"
+                    [attr.aria-describedby]="option.label ? 'reaction-tip-' + i : null"
+                    (pointerenter)="alignTip(slot)"
+                    (focus)="alignTip(slot)"
+                    (pointerdown)="onReactionPress($event, option.emoji, slot)"
+                    (pointerup)="onReactionRelease()"
+                    (pointercancel)="onReactionRelease()"
+                    (pointerleave)="onReactionRelease()"
+                    (contextmenu)="$event.preventDefault()"
+                    (click)="onReactionClick($event, option.emoji, slot)"
+                  >{{ option.emoji }}</button>
+                  @if (option.label) {
+                    <span class="reaction-tip" role="tooltip" [id]="'reaction-tip-' + i">{{ option.label }}</span>
+                  }
+                </span>
+              }
+            </div>
+          </fieldset>
+        }
+
+        @if (vm.seasons.length) {
+          <fieldset class="write-back-group write-back-seasons-group">
+            <legend>{{ vm.configs.get('write-back-season-label') }}</legend>
+            <div class="write-back-seasons">
+              @for (season of vm.seasons; track season.user.id) {
+                <button
+                  type="button"
+                  class="season-chip"
+                  [class.is-picked]="seasonUserId() === season.user.id"
+                  [attr.aria-pressed]="seasonUserId() === season.user.id"
+                  (click)="pickSeason(season.user.id)"
+                >
+                  <span class="season-chip-label">{{ season.label }}</span>
+                  <span class="season-chip-name">{{ displayName(season.user.name) }}</span>
+                </button>
+              }
+            </div>
+          </fieldset>
+        }
+
+        <div class="write-back-group">
+          @if (vm.configs.get('write-back-message-label')) {
+            <label class="write-back-label" for="write-back-message">{{ vm.configs.get('write-back-message-label') }}</label>
+          }
+          <textarea
+            id="write-back-message"
+            name="message"
+            rows="5"
+            [attr.maxlength]="maxLength"
+            [placeholder]="vm.configs.get('write-back-placeholder') ?? ''"
+            [attr.aria-label]="vm.configs.get('write-back-placeholder') ?? null"
+            [value]="message()"
+            (input)="onMessageInput($event)"
+          ></textarea>
+          @if (message().length > maxLength * 0.9) {
+            <span class="write-back-count">{{ message().length }} / {{ maxLength }}</span>
+          }
+        </div>
+
+        @if (failed()) {
+          <p class="write-back-error" role="alert">{{ vm.configs.get('write-back-error-text') }}</p>
+        }
+
+        <div class="write-back-actions">
+          <button
+            type="submit"
+            class="write-back-button write-back-primary"
+            [disabled]="!hasSomething() || state() === 'sending'"
+          >
+            {{ state() === 'sending' ? vm.configs.get('write-back-sending-text') : vm.configs.get('write-back-send-button') }}
+          </button>
+          <button type="button" class="write-back-button write-back-quiet" [disabled]="state() === 'sending'" (click)="skip()">
+            {{ vm.configs.get('write-back-skip-button') }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</main>

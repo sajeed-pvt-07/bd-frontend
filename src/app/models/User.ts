@@ -4,5 +4,11 @@ export interface User {
     dp: string;
     background: string;
     precedence?: number;
+    subtitle?: string;
     active?: boolean;
+    // Computed by the backend from the profile's timeline; read-only.
+    firstDate?: string | null;
+    lastDate?: string | null;
+    memoryCount?: number;
+    memoryDates?: string[];
 }

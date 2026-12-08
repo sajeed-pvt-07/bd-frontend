@@ -1,206 +1,172 @@
 import { Injectable, NgZone, inject } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
-import { driver } from 'driver.js';
-import {
-  BIRTHDAY_CELEBRATION_TOUR_STEPS,
-  WELCOME_TOUR_STEPS,
-  USER_SELECTION_TOUR_STEPS,
-  GREETING_TOUR_STEPS,
-  TIMELINE_TOUR_STEPS,
-  THANK_YOU_TOUR_STEPS,
-  THANK_YOU_FALLBACK_TOUR_STEPS,
-  OPEN_WHEN_TOUR_STEPS,
-  OPEN_WHEN_EMPTY_TOUR_STEPS,
-} from '../config/tour-config';
-import { filter } from 'rxjs/operators';
-import { PopoverDOM } from 'driver.js';
+import { NavigationEnd, Router } from '@angular/router';
+import { Driver, PopoverDOM, driver } from 'driver.js';
+import { filter, firstValueFrom } from 'rxjs';
+import { TOUR_LAYOUTS, TourName } from '../config/tour-config';
+import { buildTourSteps, TourStep } from '../utils/tour-steps';
 import { AnalyticsService } from './analytics.service';
+import { ConfigService } from './config.service';
+import { SiteLockService } from './site-lock.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+const READY_POLL_MS = 500;
+const READY_TRIES = 60;
+
+/** Page → tour, plus the element that must be on screen before the automatic tour may start. */
+const PAGE_TOURS: { match: (url: string) => boolean; ready: string; tour: () => TourName }[] = [
+  { match: (url) => url === '/' || url.startsWith('/home'), ready: 'body', tour: () => 'welcome' },
+  {
+    // The 3D cake, or the classic page standing in for it when the browser can't do 3D.
+    match: (url) => url.startsWith('/birthday-celebration'),
+    ready: '.cake-stage.is-ready, .balloon-field',
+    tour: () => (document.querySelector('.balloon-field') ? 'birthday-celebration' : 'cake'),
+  },
+  { match: (url) => url.startsWith('/user-selection'), ready: '.users', tour: () => 'user-selection' },
+  { match: (url) => url.startsWith('/greeting'), ready: '.continue-button', tour: () => 'greeting' },
+  { match: (url) => url.startsWith('/timeline'), ready: '.timeline-page', tour: () => 'timeline' },
+  { match: (url) => url.startsWith('/next-season'), ready: '.season-header', tour: () => 'next-season' },
+  {
+    match: (url) => url.startsWith('/thank-you'),
+    ready: '.thank-you-page',
+    tour: () => (document.querySelector('.thank-you-wheel') ? 'thank-you' : 'thank-you-fallback'),
+  },
+  { match: (url) => url.startsWith('/write-back'), ready: '.write-back-card', tour: () => 'write-back' },
+  {
+    match: (url) => url.startsWith('/open-when'),
+    ready: '.notes-header',
+    tour: () => (document.querySelector('.note-card') ? 'open-when' : 'open-when-empty'),
+  },
+  // Waits for the songs, so the tour can point at the record.
+  { match: (url) => url.startsWith('/party'), ready: '.party-turntable, .party-empty', tour: () => 'party' },
+];
+
+/**
+ * Guided tours (driver.js). Each page's tour runs once on its first visit; the ⓘ button
+ * reruns the current page's tour. All wording comes from configs (see tour-config.ts).
+ */
+@Injectable({ providedIn: 'root' })
 export class TourService {
-  private driverInstance: any = null;
-  private toursCompleted: Set<string> = new Set();
-  private welcomeTourStarted = false;
+  private readonly ngZone = inject(NgZone);
+  private readonly router = inject(Router);
   private readonly analyticsService = inject(AnalyticsService);
-  private readonly labelSkipTour = (popover: PopoverDOM): void => {
-    popover.closeButton.textContent = 'Skip tour';
-    popover.closeButton.setAttribute('aria-label', 'Skip tour');
-    popover.closeButton.classList.add('driver-popover-skip-button');
-    popover.title.style.paddingRight = '84px';
-  };
+  private readonly configService = inject(ConfigService);
+  private readonly siteLock = inject(SiteLockService);
 
-  constructor(
-    private ngZone: NgZone,
-    private router: Router
-  ) {
-    this.initializePageSpecificTours();
-  }
+  private driverInstance: Driver | null = null;
+  private waitingFor: (typeof PAGE_TOURS)[number] | null = null;
+  /** Tours already shown in this browser, so each page explains itself once, not on every visit. */
+  private readonly seen = loadSeenTours();
 
-  /**
-   * Initialize automatic page-specific tours on navigation
-   */
-  private initializePageSpecificTours(): void {
+  constructor() {
     this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        filter((event: any) => !this.toursCompleted.has(event.urlAfterRedirects))
-      )
-      .subscribe((event: any) => {
-        const url = event.urlAfterRedirects;
-        this.showPageSpecificTour(url);
-      });
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => this.showPageSpecificTour(event.urlAfterRedirects));
   }
 
-  /**
-   * Show tour based on current page
-   */
-  private showPageSpecificTour(url: string): void {
-    // Delay to ensure page is rendered
-    setTimeout(() => {
-      if (url.includes('/home') || url === '/') {
-        this.startWelcomeTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/birthday-celebration')) {
-        this.startBirthdayCelebrationTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/user-selection')) {
-        this.startUserSelectionTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/greeting')) {
-        this.startGreetingTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/timeline')) {
-        this.startTimelineTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/thank-you')) {
-        this.startThankYouTour();
-        this.toursCompleted.add(url);
-      } else if (url.includes('/open-when')) {
-        this.startOpenWhenTour();
-        this.toursCompleted.add(url);
-      }
-    }, 500);
+  /** Runs the current page's automatic tour if it hasn't run yet (used when the lock screen lifts). */
+  showTourForCurrentPage(): void {
+    this.showPageSpecificTour(this.router.url);
   }
 
-  /**
-   * Start welcome tour (shown on first visit)
-   */
+  /** Welcome tour, shown on the very first visit. */
   startWelcomeTour(): void {
-    if (this.welcomeTourStarted || this.driverInstance) {
+    if (this.seen.has('welcome') || this.driverInstance || this.siteHidden()) return;
+    if (this.runTour('welcome')) this.markSeen('welcome');
+  }
+
+  /** The ⓘ button: the tour for whatever page is showing. */
+  startTour(): void {
+    const page = PAGE_TOURS.find((entry) => entry.match(this.router.url));
+    this.runTour(page ? page.tour() : 'welcome');
+  }
+
+  endTour(): void {
+    this.driverInstance?.destroy();
+    this.driverInstance = null;
+  }
+
+  resetTour(): void {
+    this.driverInstance?.drive();
+  }
+
+  /** Lets every page tour show again automatically in this browser. */
+  resetCompletedTours(): void {
+    this.seen.clear();
+    saveSeenTours(this.seen);
+  }
+
+  private markSeen(name: TourName): void {
+    this.seen.add(name);
+    saveSeenTours(this.seen);
+  }
+
+  private showPageSpecificTour(url: string): void {
+    const page = PAGE_TOURS.find((entry) => entry.match(url));
+    if (!page || this.waitingFor === page) return;
+    this.waitingFor = page;
+    void this.waitAndRun(page).finally(() => {
+      if (this.waitingFor === page) this.waitingFor = null;
+    });
+  }
+
+  /**
+   * Waits for the tour text (configs) and for the page's key element, then runs the tour once.
+   * Gives up if she leaves the page first. Pages like the greeting only show their button after
+   * the note has typed out, so the tour starts once she has read it.
+   */
+  private async waitAndRun(page: (typeof PAGE_TOURS)[number]): Promise<void> {
+    await firstValueFrom(this.configService.getLoading().pipe(filter((loading) => !loading)));
+    for (let tries = 0; tries < READY_TRIES; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, READY_POLL_MS));
+      // Go by the page showing *now*: the first call can come while the address is still "/".
+      if (PAGE_TOURS.find((entry) => entry.match(this.router.url)) !== page) return;
+      // Never over the countdown / lock screen; the app calls showTourForCurrentPage() once the site shows.
+      if (this.siteHidden()) return;
+      if (!document.querySelector(page.ready)) continue;
+      const name = page.tour();
+      if (this.seen.has(name)) return;
+      if (this.runTour(name)) this.markSeen(name);
       return;
     }
-
-    this.welcomeTourStarted = true;
-    this.runTour(WELCOME_TOUR_STEPS);
   }
 
-  /**
-   * Initialize and start the website tour (route-aware)
-   */
-  startTour(): void {
-    const currentRoute = this.router.url;
-    let tourSteps: any[] = WELCOME_TOUR_STEPS;
-
-    if (currentRoute.includes('user-selection')) {
-      tourSteps = USER_SELECTION_TOUR_STEPS;
-    } else if (currentRoute.includes('birthday-celebration')) {
-      tourSteps = BIRTHDAY_CELEBRATION_TOUR_STEPS;
-    } else if (currentRoute.includes('greeting')) {
-      tourSteps = GREETING_TOUR_STEPS;
-    } else if (currentRoute.includes('timeline')) {
-      tourSteps = TIMELINE_TOUR_STEPS;
-    } else if (currentRoute.includes('thank-you')) {
-      tourSteps = this.getThankYouTourSteps();
-    } else if (currentRoute.includes('open-when')) {
-      tourSteps = this.getOpenWhenTourSteps();
-    }
-
-    this.runTour(tourSteps);
+  private siteHidden(): boolean {
+    return !this.siteLock.ready() || this.siteLock.showingLock();
   }
 
-  startBirthdayCelebrationTour(): void {
-    this.ngZone.runOutsideAngular(() => {
-      if (document.querySelector('.balloon-field')) {
-        this.runTour(BIRTHDAY_CELEBRATION_TOUR_STEPS);
-      }
-    });
+  private text(key: string, fallback = ''): string {
+    return this.configService.configsSubject.value.get(key) ?? fallback;
   }
 
-  /**
-   * Start user selection page tour
-   */
-  startUserSelectionTour(): void {
-    this.ngZone.runOutsideAngular(() => {
-      // Check if .users element exists
-      if (document.querySelector('.users')) {
-        this.runTour(USER_SELECTION_TOUR_STEPS);
-      }
-    });
-  }
+  /** Starts a tour; false when it has no steps (no text configured, or nothing to point at). */
+  private runTour(name: TourName): boolean {
+    if (this.driverInstance) return false;
+    const steps: TourStep[] = buildTourSteps(TOUR_LAYOUTS[name], this.text(`tour-${name}`), (selector) =>
+      !!document.querySelector(selector),
+    );
+    if (!steps.length) return false;
 
-  /**
-   * Start greeting page tour
-   */
-  startGreetingTour(): void {
-    this.ngZone.runOutsideAngular(() => {
-      if (document.querySelector('.greeting-card')) {
-        this.runTour(GREETING_TOUR_STEPS);
-      }
-    });
-  }
-
-  /**
-   * Start timeline page tour
-   */
-  startTimelineTour(): void {
-    this.ngZone.runOutsideAngular(() => {
-      // Check if timeline page elements exist
-      if (document.querySelector('.timeline-page')) {
-        this.runTour(TIMELINE_TOUR_STEPS);
-      }
-    });
-  }
-
-  startThankYouTour(): void {
-    this.runTour(this.getThankYouTourSteps());
-  }
-
-  startOpenWhenTour(): void {
-    this.runTour(this.getOpenWhenTourSteps());
-  }
-
-  /**
-   * Start custom tour with specified steps
-   */
-  startCustomTour(steps: any[]): void {
-    this.runTour(steps);
-  }
-
-  private getThankYouTourSteps(): any[] {
-    return document.querySelector('.thank-you-wheel')
-      ? THANK_YOU_TOUR_STEPS
-      : THANK_YOU_FALLBACK_TOUR_STEPS;
-  }
-
-  private getOpenWhenTourSteps(): any[] {
-    return document.querySelector('.note-card')
-      ? OPEN_WHEN_TOUR_STEPS
-      : OPEN_WHEN_EMPTY_TOUR_STEPS;
-  }
-
-  private runTour(steps: any[]): void {
     this.analyticsService.track('TOUR_START');
+    const skipLabel = this.text('tour-button-skip', 'Skip');
+    const labelSkip = (popover: PopoverDOM): void => {
+      popover.closeButton.textContent = skipLabel;
+      popover.closeButton.setAttribute('aria-label', skipLabel);
+      popover.closeButton.classList.add('driver-popover-skip-button');
+      popover.title.style.paddingRight = '84px';
+    };
+
     this.ngZone.runOutsideAngular(() => {
       const driverObj = driver({
         allowClose: true,
         showButtons: ['next', 'previous', 'close'],
-        onPopoverRender: this.labelSkipTour,
+        onPopoverRender: labelSkip,
         overlayOpacity: 0.5,
         smoothScroll: true,
         animate: true,
-        showProgress: true,
+        showProgress: steps.length > 1,
+        progressText: '{{current}} / {{total}}',
+        nextBtnText: this.text('tour-button-next', 'Next →'),
+        prevBtnText: this.text('tour-button-prev', '← Back'),
+        doneBtnText: this.text('tour-button-done', 'Done'),
         steps,
         onCloseClick: () => {
           this.analyticsService.track('TOUR_SKIP');
@@ -210,42 +176,28 @@ export class TourService {
           this.driverInstance = null;
         },
       });
-
       this.driverInstance = driverObj;
       driverObj.drive();
     });
+    return true;
   }
+}
 
-  /**
-   * End the current tour
-   */
-  endTour(): void {
-    if (this.driverInstance) {
-      this.driverInstance.destroy();
-      this.driverInstance = null;
-    }
+const SEEN_KEY = 'tours-seen-v1';
+
+function loadSeenTours(): Set<TourName> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return new Set(Array.isArray(value) ? (value as TourName[]) : []);
+  } catch {
+    return new Set();
   }
+}
 
-  /**
-   * Reset tour to the first step
-   */
-  resetTour(): void {
-    if (this.driverInstance) {
-      this.driverInstance.drive();
-    }
-  }
-
-  /**
-   * Reset completed tours - call this to re-show page-specific tours
-   */
-  resetCompletedTours(): void {
-    this.toursCompleted.clear();
-  }
-
-  /**
-   * Mark a specific page tour as completed
-   */
-  markTourAsCompleted(url: string): void {
-    this.toursCompleted.add(url);
+function saveSeenTours(seen: Set<TourName>): void {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+  } catch {
+    // Storage blocked: tours simply show again next time.
   }
 }

@@ -11,7 +11,16 @@
 </button>
 
 <!-- Expanded Player -->
-<section class="music-player" *ngIf="!isLoading && songs.length && isExpanded">
+<section
+  class="music-player"
+  *ngIf="!isLoading && songs.length && isExpanded"
+  (pointerdown)="restartAutoClose()"
+  (pointermove)="restartAutoClose()"
+  (keydown)="restartAutoClose()"
+  (input)="restartAutoClose()"
+  (wheel)="restartAutoClose()"
+  (focusin)="restartAutoClose()"
+>
   <button
     type="button"
     class="close-button"
@@ -23,7 +32,7 @@
   </button>
 
   <div class="track-info">
-    <span class="eyebrow">Now playing</span>
+    <span class="eyebrow">{{ nowPlayingLabel() }}</span>
     <strong>{{ currentSong.name }}</strong>
   </div>
 

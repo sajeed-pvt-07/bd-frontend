@@ -1,0 +1,561 @@
+@use '../../../variables' as *;
+
+// The party is always a dark room with coloured lights, whichever theme is on.
+:host {
+  display: block;
+  min-height: 100vh;
+  --party-bg: #12091f;
+  --party-text: #fff7fb;
+  --party-muted: #cdb9dc;
+  --party-pink: #ff4fa3;
+  --party-yellow: #ffd23f;
+  --party-teal: #3ee6c1;
+  --party-violet: #7c5cff;
+  --beat: 0.5s; // about 120 bpm
+  color: var(--party-text);
+}
+
+.party-page {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: 88px 18px 48px;
+  background:
+    radial-gradient(ellipse at 50% 38%, #2a1342 0%, transparent 60%),
+    var(--party-bg);
+}
+
+// Coloured spotlights drifting across the room; brighter while music plays.
+.party-lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    width: 55vmax;
+    height: 55vmax;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.22;
+    mix-blend-mode: screen;
+    transition: opacity 600ms ease;
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+
+  span:nth-child(1) { top: -20vmax; left: -15vmax; background: var(--party-pink); }
+  span:nth-child(2) { top: -18vmax; right: -18vmax; background: var(--party-violet); animation-delay: -4s; }
+  span:nth-child(3) { bottom: -25vmax; left: -10vmax; background: var(--party-teal); animation-delay: -8s; }
+  span:nth-child(4) { bottom: -22vmax; right: -14vmax; background: var(--party-yellow); animation-delay: -11s; opacity: 0.12; }
+}
+
+.is-playing .party-lights span {
+  opacity: 0.5;
+  animation-duration: 6s;
+}
+
+.is-playing .party-lights span:nth-child(4) {
+  opacity: 0.3;
+}
+
+.party-header,
+.party-deck,
+.party-playlist,
+.party-empty,
+.party-navigation {
+  position: relative; // above the lights
+}
+
+.party-header {
+  max-width: 620px;
+  margin: 0 auto 26px;
+  text-align: center;
+
+  h1 {
+    margin: 10px 0;
+    font-family: $cursive-font;
+    font-size: clamp(40px, 8vw, 64px);
+    line-height: 1.08;
+    text-shadow: 0 0 22px color-mix(in srgb, var(--party-pink) 55%, transparent);
+  }
+
+  p {
+    margin: 0;
+    color: var(--party-muted);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+}
+
+.party-eyebrow {
+  color: var(--party-yellow);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.party-deck {
+  display: flex;
+  width: min(420px, 100%);
+  flex-direction: column;
+  align-items: center;
+}
+
+// ---- The record ----
+
+.party-turntable {
+  position: relative;
+  width: min(74vw, 330px);
+  aspect-ratio: 1;
+}
+
+.party-disc {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    0 0 0 6px rgba(255, 255, 255, 0.04);
+  transition: transform 200ms ease;
+
+  &:hover {
+    transform: scale(1.015);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--party-yellow);
+    outline-offset: 6px;
+  }
+}
+
+.is-playing .party-disc {
+  animation: beat var(--beat) ease-in-out infinite;
+}
+
+.disc-record {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  // Grooves.
+  background:
+    repeating-radial-gradient(circle at center, #151515 0 1.5px, #222 1.5px 3px),
+    #111;
+  animation: spin 2.2s linear infinite;
+  animation-play-state: paused;
+}
+
+.is-playing .disc-record {
+  animation-play-state: running;
+}
+
+.disc-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.13) 25deg,
+    transparent 55deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.09) 205deg,
+    transparent 235deg
+  );
+  pointer-events: none;
+}
+
+.disc-label {
+  position: relative;
+  display: flex;
+  width: 46%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  // Name above the spindle hole, the tagline below it.
+  justify-content: space-between;
+  padding: 9% 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff7ab8, var(--party-pink) 55%, #c42b78);
+  color: #fff;
+  text-align: center;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+
+  strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: clamp(10px, 3vw, 13px);
+    line-height: 1.15;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  small {
+    font-size: clamp(7px, 2vw, 9px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+    text-transform: uppercase;
+  }
+}
+
+.disc-hole {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--party-bg);
+  transform: translate(-50%, -50%);
+}
+
+// The arm rests off the record and swings on while music plays.
+.party-tonearm {
+  position: absolute;
+  top: -4%;
+  right: -2%;
+  width: 6px;
+  height: 52%;
+  border-radius: 3px;
+  background: linear-gradient(#e8e8ee, #9a9aa8);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transform: rotate(8deg);
+  transform-origin: 50% 6px;
+  transition: transform 700ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  pointer-events: none;
+
+  &::before {
+    // The pivot.
+    content: '';
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ccc 30%, #777 70%);
+    transform: translateX(-50%);
+  }
+
+  &::after {
+    // The head.
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    width: 14px;
+    height: 20px;
+    border-radius: 3px;
+    background: #d7d7de;
+    transform: translateX(-50%) rotate(-12deg);
+  }
+}
+
+.is-playing .party-tonearm {
+  transform: rotate(28deg);
+}
+
+.party-hint {
+  margin: 16px 0 0;
+  color: var(--party-yellow);
+  font-size: 14px;
+  font-weight: 700;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+// ---- Controls ----
+
+.party-controls {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.party-progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--party-pink), var(--party-yellow));
+    transition: width 250ms linear;
+  }
+}
+
+.party-buttons {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.party-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--party-text);
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 150ms ease, background-color 150ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--party-yellow);
+    outline-offset: 3px;
+  }
+}
+
+.party-play {
+  width: 62px;
+  height: 62px;
+  border: 0;
+  background: linear-gradient(135deg, var(--party-pink), var(--party-violet));
+  font-size: 22px;
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--party-pink) 45%, transparent);
+
+  &:hover {
+    background: linear-gradient(135deg, var(--party-pink), var(--party-violet));
+  }
+}
+
+.party-confetti {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px dashed color-mix(in srgb, var(--party-yellow) 70%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--party-yellow);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--party-yellow) 12%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--party-yellow);
+    outline-offset: 3px;
+  }
+}
+
+// ---- Playlist ----
+
+.party-playlist {
+  width: min(460px, 100%);
+  margin-top: 32px;
+
+  h2 {
+    margin: 0 0 10px;
+    color: var(--party-muted);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  ol {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.party-track {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--party-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &.is-current {
+    border-color: color-mix(in srgb, var(--party-pink) 60%, transparent);
+    background: color-mix(in srgb, var(--party-pink) 16%, transparent);
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--party-yellow);
+    outline-offset: 2px;
+  }
+}
+
+.track-number {
+  color: var(--party-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.track-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Little equaliser on the song that's playing.
+.track-bars {
+  display: inline-flex;
+  height: 14px;
+  align-items: flex-end;
+  gap: 2px;
+
+  i {
+    width: 3px;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--party-pink);
+    animation: eq 0.9s ease-in-out infinite;
+  }
+
+  i:nth-child(2) { animation-delay: -0.3s; }
+  i:nth-child(3) { animation-delay: -0.6s; }
+}
+
+.party-empty {
+  max-width: 420px;
+  margin: 24px auto 0;
+  color: var(--party-muted);
+  text-align: center;
+}
+
+// ---- Links ----
+
+.party-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.party-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--party-pink) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--party-pink) 22%, transparent);
+  color: var(--party-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--party-pink) 34%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--party-yellow);
+    outline-offset: 3px;
+  }
+}
+
+.secondary-link {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes beat {
+  0%, 100% {
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.04), 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.04),
+      0 0 46px 6px color-mix(in srgb, var(--party-pink) 55%, transparent);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate(12vmax, 8vmax) scale(1.15);
+  }
+}
+
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.track-bars i {
+  transform-origin: bottom;
+}
+
+@media (max-width: 520px) {
+  .party-page {
+    padding: 80px 14px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-lights span,
+  .disc-record,
+  .is-playing .party-disc,
+  .party-hint,
+  .track-bars i {
+    animation: none;
+  }
+
+  .party-tonearm {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 <main class="greeting-page">
   @if (usersLoading$ | async) {
     <app-loading-indicator
-      label="Preparing your note..."
+      [label]="text('greeting-loading-text')"
     ></app-loading-indicator>
   } @else {
     @if (selectedUser$ | async; as user) {
@@ -16,8 +16,8 @@
           </div>
 
           <div class="card-copy">
-            <span class="eyebrow">A note before the memories</span>
-            <h1>Hey {{ user.name }}</h1>
+            <span class="eyebrow">{{ text('greeting-eyebrow') }}</span>
+            <h1>{{ text('greeting-heading', user.name) }}</h1>
             @if (greeting$ | async; as greeting) {
               @if (typedGreeting$ | async; as typedGreeting) {
                 <p>
@@ -30,15 +30,14 @@
                   <span class="visually-hidden">{{ greeting.message }}</span>
                 </p>
                 @if (!typedGreeting.isTyping) {
-                  <strong>Always cheering for you</strong>
+                  <strong>{{ text('greeting-signature') }}</strong>
                   <button
                     type="button"
                     class="continue-button"
                     (click)="continueToTimeline(user)"
-                    title="Continue to the memories"
-                    aria-label="Explore the memories"
+                    [title]="text('greeting-continue-button')"
                   >
-                    <span>Explore the Memories</span>
+                    <span>{{ text('greeting-continue-button') }}</span>
                     <lucide-icon name="sparkles"></lucide-icon>
                   </button>
                 }
@@ -48,7 +47,7 @@
         </article>
       </section>
     } @else {
-      <section class="state-panel">Could not load guest details.</section>
+      <section class="state-panel">{{ text('greeting-error-text') }}</section>
     }
   }
 </main>

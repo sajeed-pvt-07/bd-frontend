@@ -1,6 +1,11 @@
 
 @use 'variables' as *;
 
+// A page that only works in one theme (the birthday cake's snowy night) sets this on <html>:
+// the theme button goes, and the tour button moves into its place.
+html.theme-locked .theme-toggle { display: none; }
+html.theme-locked .tour-button { right: 18px; }
+
 html, body {
   background-color: var(--bg);
   color: var(--text);

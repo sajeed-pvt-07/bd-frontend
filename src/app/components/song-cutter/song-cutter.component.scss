@@ -1,0 +1,156 @@
+:host {
+  display: block;
+}
+
+.cutter {
+  display: grid;
+  gap: .6rem;
+  padding: .8rem;
+  border: 1px solid #dfe4ea;
+  border-radius: .6rem;
+  background: #fbfcfd;
+  font-size: .84rem;
+  color: #28384d;
+}
+
+.cutter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: #697586;
+    flex-shrink: 0;
+  }
+}
+
+.cutter-wave {
+  min-height: 96px;
+  border-radius: .4rem;
+  background: #fff;
+  border: 1px solid #e6eaef;
+
+  &.is-hidden {
+    display: none;
+  }
+}
+
+.cutter-hint,
+.cutter-summary,
+.cutter-result p {
+  margin: 0;
+  color: #697586;
+  line-height: 1.45;
+}
+
+.cutter-summary {
+  color: #28384d;
+  font-weight: 650;
+}
+
+.cutter-error {
+  margin: 0;
+  color: #a12622;
+}
+
+.cutter-row,
+.cutter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+
+.cutter-now {
+  color: #697586;
+  font-variant-numeric: tabular-nums;
+}
+
+.cutter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .45rem;
+
+  label {
+    display: grid;
+    gap: .2rem;
+    font-weight: 650;
+  }
+
+  input,
+  select {
+    min-height: 2.2rem;
+    padding: .3rem .5rem;
+    border: 1px solid #cbd2dc;
+    border-radius: .4rem;
+    font: inherit;
+  }
+}
+
+.cutter-zoom {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 650;
+
+  input {
+    flex: 1;
+  }
+}
+
+.cutter progress {
+  width: 100%;
+  height: .5rem;
+}
+
+.cutter-result audio {
+  width: 100%;
+  margin-top: .3rem;
+}
+
+.cbtn {
+  min-height: 2.2rem;
+  padding: .35rem .7rem;
+  border: 1px solid #cbd2dc;
+  border-radius: .45rem;
+  background: #fff;
+  color: #28384d;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+
+  &:hover:not(:disabled) {
+    background: #f3f6f9;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgb(64 113 172 / 30%);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: .6;
+  }
+}
+
+.cbtn-primary {
+  border-color: #28384d;
+  background: #28384d;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #3a506d;
+  }
+}
+
+.cbtn-quiet {
+  border-color: transparent;
+  background: transparent;
+}

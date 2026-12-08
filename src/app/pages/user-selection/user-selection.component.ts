@@ -1,24 +1,31 @@
-import { routes } from './../../app.routes';
 import { Observable } from 'rxjs';
 import { UserService } from './../../services/user.service';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { UserProfileComponent } from '../../components/user-profile/user-profile.component';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { User } from '../../models/User';
 import { Router } from '@angular/router';
 import { LoadingIndicatorComponent } from '../../components/loading-indicator/loading-indicator.component';
 import { AnalyticsService } from '../../services/analytics.service';
+import { ConfigService } from '../../services/config.service';
+import { SeasonService, StoryStats } from '../../services/season.service';
+import { StoryBarComponent } from '../../components/story-bar/story-bar.component';
+import { displayName, fillTemplate } from '../../utils/fill-template';
 
 @Component({
   standalone: true,
   selector: 'app-user-selection',
-  imports: [UserProfileComponent, AsyncPipe, NgIf, LoadingIndicatorComponent],
+  imports: [UserProfileComponent, AsyncPipe, NgIf, LoadingIndicatorComponent, StoryBarComponent],
   templateUrl: './user-selection.component.html',
   styleUrl: './user-selection.component.scss'
 })
 export class UserSelectionComponent {
 
-  users$: Observable<User[]>=new Observable();
+  private readonly seasonService = inject(SeasonService);
+  readonly configs$ = inject(ConfigService).getConfigs();
+  readonly seasons$ = this.seasonService.seasons$;
+  readonly stats$ = this.seasonService.stats$;
+
   loading$: Observable<boolean> = new Observable();
   selectedUser?: User;
 
@@ -29,7 +36,6 @@ export class UserSelectionComponent {
   ) { }
 
   ngOnInit() {
-    this.users$ = this.UserService.getUsers();
     this.loading$ = this.UserService.getLoading();
   } 
 
@@ -41,6 +47,15 @@ export class UserSelectionComponent {
     if (window.matchMedia('(max-width: 900px)').matches) {
       this.goToGreeting(user);
     }
+  }
+
+  statsText(template: string | undefined, stats: StoryStats | null): string {
+    if (!template || !stats || stats.memories === 0) return '';
+    return fillTemplate(template, { seasons: stats.seasons, years: stats.years, memories: stats.memories });
+  }
+
+  continueText(template: string | undefined): string {
+    return fillTemplate(template, { name: displayName(this.selectedUser?.name) });
   }
 
   goToGreeting(user = this.selectedUser): void {

@@ -1,14 +1,16 @@
 <main class="thank-you-page">
+  @if (configs$ | async; as configs) {
   @if (loading$ | async) {
-    <app-loading-indicator label="Loading your thank-you message..."></app-loading-indicator>
+    <app-loading-indicator [label]="configs.get('thank-you-loading-text') ?? ''"></app-loading-indicator>
   } @else {
     @if (viewModel$ | async; as viewModel) {
-      @if (viewModel.phrases.length === 100) {
+      @if (viewModel.phrases.length) {
         <div class="thank-you-stage">
           <section
             class="thank-you-wheel"
             role="img"
             [attr.aria-label]="viewModel.heading"
+            [style.--label-scale]="viewModel.labelScale"
           >
             <div class="outer-orbit" aria-hidden="true"></div>
             <div
@@ -39,27 +41,24 @@
               <h1 class="wheel-heading">{{ viewModel.heading }}</h1>
               <p class="active-phrase">{{ viewModel.phrases[viewModel.activeIndex] }}</p>
               <span class="center-rule" aria-hidden="true"></span>
-              <span class="phrase-count">
-                N° {{ viewModel.activeIndex + 1 | number: '2.0-0' }}
-              </span>
+              <span class="phrase-count">{{ viewModel.countText }}</span>
             </div>
           </section>
           @if (hoveredPhrase) {
             <div class="hovered-phrase" role="status">{{ hoveredPhrase }}</div>
           }
         </div>
-        <nav class="thank-you-actions" aria-label="What would you like to do next?">
-          <span>Keep the story close</span>
-          <div class="thank-you-action-links">
-            <a routerLink="/open-when">Open a little note</a>
-            <a routerLink="/home" (click)="replayJourney()">Replay the journey</a>
-          </div>
-        </nav>
-      } @else {
-        <section class="config-error" role="alert">
-          The thank-you message needs 100 phrases. Please restart the backend to fill any missing defaults.
-        </section>
       }
+      <!-- With no phrases set in admin the ring and its heading are skipped; only the links remain. -->
+      <nav class="thank-you-actions" [attr.aria-label]="configs.get('thank-you-actions-label') ?? ''">
+        <span>{{ configs.get('thank-you-actions-label') }}</span>
+        <div class="thank-you-action-links">
+          <a class="thank-you-next" routerLink="/write-back">{{ configs.get('thank-you-write-back-link') }}</a>
+        </div>
+        <!-- Kept small so the way forward is the one obvious thing to tap. -->
+        <a class="thank-you-replay" routerLink="/home" (click)="replayJourney()">{{ configs.get('thank-you-replay-link') }}</a>
+      </nav>
     }
+  }
   }
 </main>

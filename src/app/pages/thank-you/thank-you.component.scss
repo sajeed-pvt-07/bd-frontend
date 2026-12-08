@@ -80,6 +80,56 @@
       outline-offset: 3px;
     }
   }
+
+  // The way forward (to the write-back page) stands out from "replay".
+  a.thank-you-next {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-text);
+    box-shadow: 0 10px 22px var(--shadow);
+
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 15px;
+    // A soft glow that starts once the ring has had time to fill, so the eye lands here.
+    animation: thank-you-next-glow 2.4s ease-in-out 3s infinite;
+
+    &:hover {
+      background: color-mix(in srgb, var(--primary) 80%, var(--primary-hover));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes thank-you-next-glow {
+  0%, 100% {
+    box-shadow: 0 10px 22px var(--shadow), 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 10px 22px var(--shadow), 0 0 0 10px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+// "Replay" is a quiet text link under the main button.
+.thank-you-replay {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 }
 
 .hovered-phrase {
@@ -169,7 +219,8 @@
   left: 0;
   display: block;
   width: max-content;
-  font-size: clamp(5px, 1.05cqw, 9px);
+  // --label-scale (set from the phrase count) shrinks the text when the ring holds more than 100.
+  font-size: calc(clamp(5px, 1.05cqw, 9px) * var(--label-scale, 1));
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;

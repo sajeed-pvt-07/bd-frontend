@@ -5,6 +5,7 @@ import { AsyncPipe } from '@angular/common';
 import confetti from "canvas-confetti";
 import { Router } from '@angular/router';
 import { LoadingIndicatorComponent } from '../loading-indicator/loading-indicator.component';
+import { JourneyProgressService } from '../../services/journey-progress.service';
 
 
 @Component({
@@ -17,11 +18,22 @@ export class WelcomeComponent {
 
   config$:Observable<Map<string,string>>=new Observable();
   loading$: Observable<boolean> = new Observable();
-  public constructor(private configService:ConfigService, private router:Router){}
+  /** Where she stopped last time (from the seasons on), or null: shows "continue" next to start. */
+  readonly resumeUrl: string | null;
+
+  public constructor(private configService:ConfigService, private router:Router, journeyProgress: JourneyProgressService){
+    this.resumeUrl = journeyProgress.resumeUrl();
+  }
+
+  resume() {
+    if (this.resumeUrl) this.router.navigateByUrl(this.resumeUrl);
+  }
 
   ngOnInit() {
     this.config$ = this.configService.getConfigs();
     this.loading$ = this.configService.getLoading();
+    // The 3D cake comes next and is a big download: fetch it quietly now, so it opens straight away.
+    window.setTimeout(() => void import('../../pages/cake-celebration/cake-celebration.component').catch(() => undefined), 1500);
   }
 
   celebrate() {

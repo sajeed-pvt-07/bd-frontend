@@ -20,6 +20,8 @@ import { LoadingIndicatorComponent } from '../../components/loading-indicator/lo
 import { GreetingService } from '../../services/greeting.service';
 import { UserService } from '../../services/user.service';
 import { AnalyticsService } from '../../services/analytics.service';
+import { ConfigService } from '../../services/config.service';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-greeting',
@@ -33,6 +35,8 @@ export class GreetingComponent {
   private readonly greetingService = inject(GreetingService);
   private readonly userService = inject(UserService);
   private readonly analyticsService = inject(AnalyticsService);
+  private readonly configService = inject(ConfigService);
+  private readonly configs = toSignal(this.configService.getConfigs(), { initialValue: new Map<string, string>() });
   private readonly navigationUserId = this.router.getCurrentNavigation()?.extras
     .state?.['userId'] as string | undefined;
   public greetingMessage: string = '';
@@ -131,16 +135,20 @@ export class GreetingComponent {
     setTimeout(continueToTimeline, 700);
   }
 
+  /** Page text from configs; {name} becomes the profile name. */
+  text(key: string, name = ''): string {
+    return (this.configs().get(key) ?? '').replace('{name}', name);
+  }
+
   private getFallbackGreeting(user: User | null): Greeting {
-    const name = user?.name ?? 'friend';
+    const name = user?.name ?? '';
 
     return {
       id: '',
       userId: user?.id ?? '',
-      title: `Hey ${name}`,
-      message:
-        'This greeting is waiting to be written, but today still belongs to you. Step into the memories and let the celebration begin.',
-      signature: 'Always cheering for you',
+      title: this.text('greeting-heading', name),
+      message: this.text('greeting-fallback-message'),
+      signature: this.text('greeting-signature'),
     };
   }
 

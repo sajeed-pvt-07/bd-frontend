@@ -14,9 +14,10 @@ export class ThemeService {
   readonly isDark$ = this.darkSubject.asObservable();
 
   constructor(@Inject(DOCUMENT) private document: Document) {
+    // Dark for everyone at first (the site is a night sky, and the birthday cake is a snowy night),
+    // whatever the phone's own setting is. Once she picks a theme with the button, that sticks.
     const savedTheme = localStorage.getItem(this.storageKey);
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-    this.setDarkMode(savedTheme ? savedTheme === 'dark' : prefersDark);
+    this.setDarkMode(savedTheme !== 'light');
   }
 
   toggleTheme() {

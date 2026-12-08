@@ -1,0 +1,107 @@
+<main class="party-page" [class.is-playing]="playing()">
+  <!-- Disco lights: decoration only. -->
+  <div class="party-lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  @if (configs$ | async; as configs) {
+    <header class="party-header">
+      @if (configs.get('party-eyebrow')) {
+        <span class="party-eyebrow">{{ configs.get('party-eyebrow') }}</span>
+      }
+      <h1>{{ configs.get('party-heading') }}</h1>
+      @if (configs.get('party-intro')) {
+        <p>{{ configs.get('party-intro') }}</p>
+      }
+    </header>
+
+    @if (songs$ | async; as list) {
+      @if (list.songs.length) {
+        <section class="party-deck">
+          <div class="party-turntable">
+            <button
+              type="button"
+              class="party-disc"
+              [attr.aria-pressed]="playing()"
+              [attr.aria-label]="configs.get(playing() ? 'party-pause-label' : 'party-play-label') + ': ' + list.songs[current()].name"
+              (click)="toggle()"
+            >
+              <!-- The record turns; its shine stays put, like light on a real one. -->
+              <span class="disc-record" aria-hidden="true">
+                <span class="disc-label">
+                  <strong>{{ list.songs[current()].name }}</strong>
+                  @if (configs.get('party-disc-label')) {
+                    <small>{{ configs.get('party-disc-label') }}</small>
+                  }
+                  <span class="disc-hole"></span>
+                </span>
+              </span>
+              <span class="disc-shine" aria-hidden="true"></span>
+            </button>
+            <span class="party-tonearm" aria-hidden="true"></span>
+          </div>
+
+          @if (!started() && configs.get('party-tap-hint')) {
+            <p class="party-hint">{{ configs.get('party-tap-hint') }}</p>
+          }
+
+          <div class="party-controls">
+            <div class="party-progress" (click)="seek($event)" aria-hidden="true">
+              <span [style.width.%]="progress() * 100"></span>
+            </div>
+            <div class="party-buttons">
+              <button type="button" class="party-icon" [attr.aria-label]="configs.get('party-previous-label')" (click)="previous()">⏮</button>
+              <button
+                type="button"
+                class="party-icon party-play"
+                [attr.aria-label]="configs.get(playing() ? 'party-pause-label' : 'party-play-label')"
+                (click)="toggle()"
+              >{{ playing() ? '⏸' : '▶' }}</button>
+              <button type="button" class="party-icon" [attr.aria-label]="configs.get('party-next-label')" (click)="next()">⏭</button>
+            </div>
+            @if (configs.get('party-confetti-button')) {
+              <button type="button" class="party-confetti" (click)="celebrate()">{{ configs.get('party-confetti-button') }}</button>
+            }
+          </div>
+        </section>
+
+        <section class="party-playlist" [attr.aria-label]="configs.get('party-playlist-heading')">
+          @if (configs.get('party-playlist-heading')) {
+            <h2>{{ configs.get('party-playlist-heading') }}</h2>
+          }
+          <ol>
+            @for (song of list.songs; track song.id ?? $index; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  class="party-track"
+                  [class.is-current]="i === current()"
+                  [attr.aria-current]="i === current() ? 'true' : null"
+                  (click)="playAt(i)"
+                >
+                  <span class="track-number">
+                    @if (i === current() && playing()) {
+                      <span class="track-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
+                  <span class="track-name">{{ song.name }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        </section>
+      } @else {
+        <p class="party-empty" role="status">
+          {{ configs.get(list.failed ? 'party-error-text' : 'party-empty-text') }}
+        </p>
+      }
+    }
+
+    <nav class="party-navigation">
+      <a class="party-link secondary-link" routerLink="/open-when">{{ configs.get('party-back-link') }}</a>
+      <a class="party-link" routerLink="/home" (click)="replayJourney()">{{ configs.get('party-replay-link') }}</a>
+    </nav>
+  }
+</main>

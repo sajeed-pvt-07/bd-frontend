@@ -1,0 +1,67 @@
+<main class="next-season-page">
+  @if (viewModel$ | async; as vm) {
+    <header class="season-header">
+      @if (vm.configs.get('next-season-eyebrow')) {
+        <span class="season-eyebrow">{{ vm.configs.get('next-season-eyebrow') }}</span>
+      }
+      <h1>{{ vm.configs.get('next-season-heading') }}</h1>
+      @if (vm.configs.get('next-season-intro')) {
+        <p>{{ vm.configs.get('next-season-intro') }}</p>
+      }
+    </header>
+
+    @if (vm.cards.length) {
+      <section class="dream-grid" [attr.aria-label]="vm.configs.get('next-season-heading')">
+        @for (card of vm.cards; track $index; let i = $index) {
+          <article
+            class="dream-tile"
+            [class.is-flipped]="flipped().has(i)"
+            [class.is-info-open]="infoOpen() === i"
+            [style.--i]="i"
+          >
+            <!-- The whole tile turns over: front = episode, back = what it's about. -->
+            <button
+              type="button"
+              class="dream-flip"
+              [attr.aria-pressed]="flipped().has(i)"
+              (click)="flip(i)"
+            >
+              <span class="dream-face dream-front" [attr.aria-hidden]="flipped().has(i)">
+                <span class="dream-episode">{{ text(vm.configs.get('next-season-episode-label'), { n: i + 1 }) }}</span>
+                <span class="dream-emoji" aria-hidden="true">{{ card.emoji }}</span>
+                <span class="dream-title">{{ card.title }}</span>
+                <span class="dream-hint">{{ vm.configs.get('next-season-reveal-hint') }}</span>
+              </span>
+              <span class="dream-face dream-back" [attr.aria-hidden]="!flipped().has(i)">
+                <span class="dream-back-title">{{ card.emoji }} {{ card.title }}</span>
+                <span class="dream-text">{{ card.text }}</span>
+              </span>
+            </button>
+
+            @if (card.when) {
+              <p class="dream-when" [id]="'dream-when-' + i" [attr.aria-hidden]="infoOpen() !== i" role="note">
+                <span class="dream-when-icon" aria-hidden="true">🗓️</span>
+                <span>{{ card.when }}</span>
+              </p>
+              <button
+                type="button"
+                class="dream-info"
+                [attr.aria-label]="vm.configs.get('next-season-info-label')"
+                [attr.title]="vm.configs.get('next-season-info-label')"
+                [attr.aria-expanded]="infoOpen() === i"
+                [attr.aria-controls]="'dream-when-' + i"
+                (click)="toggleInfo(i)"
+              >{{ infoOpen() === i ? '×' : 'i' }}</button>
+            }
+          </article>
+        }
+      </section>
+    }
+
+    <nav class="season-actions">
+      <button type="button" class="season-continue" (click)="continue()">
+        {{ vm.configs.get('next-season-continue-button') }}
+      </button>
+    </nav>
+  }
+</main>

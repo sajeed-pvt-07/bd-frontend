@@ -1,0 +1,54 @@
+@if (classic()) {
+  <app-birthday-celebration></app-birthday-celebration>
+} @else {
+<main class="cake-page" [class.is-ready]="phase() !== 'loading'" [class.is-candlelit]="phase() === 'wish' || phase() === 'listening'">
+  <div class="cake-stage" [class.is-ready]="phase() !== 'loading'">
+    <canvas #canvas [class.can-spin]="phase() === 'wish' || phase() === 'listening' || phase() === 'blown' || phase() === 'done'"></canvas>
+  </div>
+
+  @if (phase() === 'loading') {
+    <div class="cake-loading"><app-loading-indicator [label]="text('cake-loading-text')"></app-loading-indicator></div>
+  }
+
+  <header class="cake-copy" aria-live="polite">
+    @for (copy of copy(); track copy.key) {
+      <div class="cake-copy-inner">
+        @if (copy.eyebrow) { <p class="cake-eyebrow">{{ copy.eyebrow }}</p> }
+        <h1>{{ copy.title }}</h1>
+        @if (copy.text) { <p class="cake-text">{{ copy.text }}</p> }
+      </div>
+    }
+  </header>
+
+  <section class="cake-panel">
+    @if (showBadge() && text('cake-vegan-label')) { <p class="cake-badge">{{ text('cake-vegan-label') }}</p> }
+    @switch (phase()) {
+      @case ('balloons') {
+        <div class="cake-dots" role="img" [attr.aria-label]="popped() + ' / ' + balloonSlots.length">
+          @for (slot of balloonSlots; track slot) { <span [class.done]="slot < popped()"></span> }
+        </div>
+        <button type="button" class="sr-only" (click)="popBalloon()">{{ text('cake-balloon-label') }}</button>
+      }
+      @case ('wish') {
+        @if (showSpinHint()) { <p class="cake-chip">{{ text('cake-spin-hint-night') || text('cake-spin-hint') }}</p> }
+        @if (micUnavailable()) {
+          <p class="cake-hint">{{ text('cake-blow-no-mic') }}</p>
+        } @else {
+          <button type="button" class="cake-button" (click)="listenForBlow()"><span>{{ text('cake-wish-done-button') }}</span></button>
+        }
+      }
+      @case ('listening') {
+        <div class="cake-meter" aria-hidden="true"><span [style.transform]="'scaleX(' + micLevel() + ')'"></span></div>
+        <p class="cake-hint">{{ text('cake-blow-tap-hint') }}</p>
+      }
+      @case ('knife') {
+        <p class="cake-chip cake-swipe">{{ text('cake-cut-hint') }}</p>
+        <button type="button" class="cake-button" (click)="cut()"><span>{{ text('cake-cut-button') }}</span></button>
+      }
+      @case ('done') {
+        <button type="button" class="cake-button continue-button" (click)="continue()"><span>{{ text('cake-continue-button') }}</span></button>
+      }
+    }
+  </section>
+</main>
+}

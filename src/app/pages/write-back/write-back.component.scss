@@ -1,0 +1,365 @@
+@use '../../../variables' as *;
+
+:host {
+  display: block;
+  min-height: 100vh;
+  color: var(--text);
+}
+
+.write-back-page {
+  display: flex;
+  min-height: 100vh;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  padding: 88px 18px 48px;
+  // A hidden emoji label near the screen edge must never widen the page (phones would let it scroll sideways).
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--primary) var(--page-glow-primary-soft), transparent), transparent 28%),
+    radial-gradient(circle at 84% 10%, color-mix(in srgb, var(--primary-hover) var(--page-glow-secondary-soft), transparent), transparent 28%),
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) var(--page-glow-wash-soft), transparent), transparent 320px);
+}
+
+.write-back-header {
+  max-width: 640px;
+  margin: 0 auto 24px;
+  text-align: center;
+
+  h1 {
+    margin: 10px 0 0;
+    font-family: $cursive-font;
+    font-size: clamp(40px, 8vw, 64px);
+    line-height: 1.05;
+  }
+}
+
+.write-back-eyebrow {
+  color: var(--primary-hover);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.write-back-card {
+  display: grid;
+  gap: 22px;
+  width: min(100%, 560px);
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: 0 18px 40px var(--shadow);
+  backdrop-filter: blur(6px);
+}
+
+.write-back-group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend,
+.write-back-label {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.write-back-label {
+  margin-bottom: 0;
+}
+
+.write-back-reactions {
+  --reaction-size: 52px;
+  // Evenly filled rows (column count set in code); each cell shrinks on very narrow phones.
+  display: grid;
+  grid-template-columns: repeat(var(--reaction-columns, 6), minmax(0, var(--reaction-size)));
+  gap: 10px;
+}
+
+.reaction-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.reaction {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  // Long-press is ours (it shows the label): no copy/select menu, no text selection, no double-tap zoom.
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+
+  &:hover {
+    transform: scale(1.08);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &.is-picked {
+    border-color: var(--primary-hover);
+    background: color-mix(in srgb, var(--primary) 40%, var(--surface));
+    transform: scale(1.12);
+  }
+}
+
+// What each emoji means: a small bubble above it, with an arrow pointing at the emoji.
+// --tip-shift (set in code) nudges it sideways to stay on screen; the arrow moves back by the same amount.
+.reaction-tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: min(200px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--text);
+  box-shadow: 0 8px 20px var(--shadow);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: calc(-50% + var(--tip-shift, 0px)) 0;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: calc(50% - var(--tip-shift, 0px));
+    translate: -50% 0;
+    border: 6px solid transparent;
+    border-top-color: var(--text);
+  }
+}
+
+.reaction-slot.is-peeked .reaction-tip,
+.reaction:focus-visible + .reaction-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+// Only a real mouse shows labels on hover; on phones a tap leaves a "sticky" hover behind.
+@media (hover: hover) and (pointer: fine) {
+  .reaction-slot:hover .reaction-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+.write-back-seasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.season-chip {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  }
+
+  &.is-picked {
+    border-color: var(--primary-hover);
+    background: color-mix(in srgb, var(--primary) 40%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--primary-hover);
+  }
+}
+
+.season-chip-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.season-chip-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 130px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--text-muted);
+  }
+
+  &:focus {
+    outline: 2px solid var(--primary-hover);
+    outline-offset: 1px;
+  }
+}
+
+.write-back-count {
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.write-back-error {
+  margin: 0;
+  color: #e5484d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.write-back-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.write-back-button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--border));
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.write-back-primary {
+  flex: 1 1 160px;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: 0 10px 22px var(--shadow);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 80%, var(--primary-hover));
+  }
+}
+
+.write-back-quiet {
+  background: transparent;
+  color: var(--text);
+}
+
+.write-back-sent {
+  margin-top: 8vh;
+  justify-items: center;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-family: $cursive-font;
+    font-size: clamp(36px, 7vw, 56px);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 420px) {
+  .write-back-card {
+    padding: 18px;
+  }
+
+  .write-back-seasons {
+    grid-template-columns: 1fr;
+  }
+
+  // A row of six still fits on a phone.
+  .write-back-reactions {
+    --reaction-size: 42px;
+    gap: 8px;
+  }
+
+  .reaction {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction,
+  .reaction-tip,
+  .season-chip,
+  .write-back-button {
+    transition: none;
+  }
+}

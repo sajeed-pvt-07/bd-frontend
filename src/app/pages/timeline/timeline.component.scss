@@ -66,11 +66,19 @@
   text-orientation: mixed;
   transform: translateY(-50%);
   animation: scroll-cue-bob 1.8s ease-in-out infinite;
+  transition: opacity 200ms ease, visibility 200ms ease;
 
   &:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
   }
+}
+
+// Hidden once the ending is on screen: there is nothing further down to scroll to.
+.timeline-scroll-cue.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 @keyframes scroll-cue-bob {
@@ -190,6 +198,8 @@
 }
 
 .timeline-card {
+  // Padding counts inside the width, so a 100%-wide card never spills past its column.
+  box-sizing: border-box;
   width: min(100%, 440px);
   padding: 18px;
 }
@@ -227,30 +237,6 @@
   display: grid;
   gap: 10px;
   margin-top: 14px;
-}
-
-.media-link {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--primary-hover) 18%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--surface) 52%, transparent);
-  color: var(--text);
-  text-decoration: none;
-
-  span {
-    color: var(--primary-hover);
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: capitalize;
-  }
-
-  strong {
-    overflow-wrap: anywhere;
-    font-size: 13px;
-    line-height: 1.35;
-  }
 }
 
 .chat-line {
@@ -346,6 +332,76 @@
   }
 }
 
+.ending-button-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: 0 10px 22px var(--shadow);
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+}
+
+// The quieter way out: always there, never competing with the main button.
+.ending-link {
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+.card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Dated special memories get a soft glowing border so they stand out in the timeline.
+.timeline-card.is-special {
+  border-color: color-mix(in srgb, var(--primary) 70%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
+    color-mix(in srgb, var(--bg) 90%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent),
+    0 0 26px color-mix(in srgb, var(--primary) 34%, transparent),
+    0 14px 32px var(--shadow);
+  animation: special-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes special-glow {
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent),
+      0 0 38px color-mix(in srgb, var(--primary) 48%, transparent),
+      0 14px 32px var(--shadow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-card.is-special {
+    animation: none;
+  }
+}
+
 .timeline-dot {
   display: block;
   width: 15px;
@@ -406,8 +462,7 @@
   }
 
   .description,
-  .chat-line p,
-  .media-link strong {
+  .chat-line p {
     font-size: 13px;
   }
 }

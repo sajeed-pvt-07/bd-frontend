@@ -1,0 +1,94 @@
+@if (failed() || resolved.kind === 'link') {
+  <a class="media-link" [href]="resolved.url" target="_blank" rel="noreferrer">
+    <span>{{ resolved.host }}</span>
+    <strong>{{ media.caption || resolved.url }}</strong>
+  </a>
+} @else {
+  <figure class="media-figure">
+    @switch (resolved.kind) {
+      @case ('image') {
+        <a class="media-frame media-photo" [class.is-loading]="!loaded()" [href]="resolved.url" target="_blank" rel="noreferrer">
+          <img
+            class="media-native"
+            [src]="resolved.url"
+            [alt]="media.caption || ''"
+            loading="lazy"
+            (load)="onImageLoaded()"
+            (error)="onFailed()"
+          >
+          @if (!loaded()) {
+            <ng-container *ngTemplateOutlet="placeholder"></ng-container>
+          }
+        </a>
+      }
+      @case ('video') {
+        <div class="media-frame">
+          <video
+            class="media-native"
+            [src]="videoUrl"
+            controls
+            playsinline
+            preload="metadata"
+            (play)="onPlay()"
+            (pause)="onStop()"
+            (ended)="onStop()"
+            (error)="onFailed()"
+          ></video>
+        </div>
+      }
+      @case ('audio') {
+        <audio
+          class="media-audio"
+          [src]="resolved.url"
+          controls
+          preload="none"
+          (play)="onPlay()"
+          (pause)="onStop()"
+          (ended)="onStop()"
+          (error)="onFailed()"
+        ></audio>
+      }
+      @default {
+        <div
+          class="media-embed media-frame"
+          [class.is-loading]="!loaded()"
+          [class.is-instagram]="resolved.kind === 'instagram'"
+          [class.is-portrait]="(resolved.aspectRatio ?? 1) < 1"
+          [style.aspect-ratio]="resolved.aspectRatio ?? null"
+          [style.height.px]="embedHeight()"
+        >
+          <iframe
+            #embed
+            [src]="embedUrl"
+            [title]="media.caption || resolved.host"
+            loading="lazy"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+            (load)="onEmbedLoaded($event)"
+          ></iframe>
+          @if (!loaded()) {
+            <ng-container *ngTemplateOutlet="placeholder"></ng-container>
+          }
+        </div>
+      }
+    }
+    <figcaption class="media-meta">
+      @if (media.caption) {
+        <span class="media-caption">{{ media.caption }}</span>
+      }
+      @if (openText) {
+        <a class="media-open" [href]="resolved.url" target="_blank" rel="noreferrer">{{ openText }}</a>
+      }
+    </figcaption>
+  </figure>
+}
+
+<ng-template #placeholder>
+  <div class="media-placeholder" role="status" aria-live="polite">
+    <span class="media-spinner" aria-hidden="true"></span>
+    @if (loadingText) {
+      <span class="media-placeholder-text">{{ loadingText }}</span>
+    }
+  </div>
+</ng-template>
