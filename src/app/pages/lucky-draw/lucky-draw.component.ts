@@ -1,7 +1,7 @@
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Component, ElementRef, HostListener, NgZone, OnDestroy, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import confetti from 'canvas-confetti';
 import { catchError, combineLatest, map, of } from 'rxjs';
 import { LuckyDrawResult } from '../../models/LuckyDraw';
@@ -12,22 +12,19 @@ import { parseDpEras } from '../../utils/dp-eras';
 import { fillTemplate } from '../../utils/fill-template';
 import { Gift, parseGifts, slicePath, stopRotation } from '../../utils/lucky-draw';
 import { CardsScene } from './draw/cards-scene';
-import { ClawScene } from './draw/claw-scene';
-import { GachaScene } from './draw/gacha-scene';
+import { giftColor } from './draw/gift-art';
 import { DrawEvents, DrawPhase, DrawScene } from './draw/stage';
-import { WheelScene, sliceColor } from './wheel-scene';
 
-/** The ways the draw can look (admin picks one in the lucky-draw-style config). */
-export const DRAW_STYLES = ['cards', 'gacha', 'claw', 'wheel'] as const;
-export type DrawStyle = (typeof DRAW_STYLES)[number];
+/** The draw's look (texts use it in their keys, e.g. lucky-draw-cards-button). */
+type DrawStyle = 'cards';
 
 const CONFETTI_COLORS = ['#e8467c', '#f5a524', '#17b3a3', '#8b5cf6', '#ffd166', '#ffffff'];
 const SPIN_MS = 5200;
 const SPIN_MS_REDUCED = 1200;
 
 /**
- * The surprise: a lucky draw in 3D (mystery cards, a capsule machine, a claw machine or a wheel,
- * whichever the admin picked). She plays once; the server picks the gift (really random, weighted
+ * The surprise: a lucky draw in 3D, a magician's card trick (a flat wheel when there's no WebGL).
+ * She plays once; the server picks the gift (really random, weighted
  * by admin), saves it and tells the admin. Coming back, her gift is showing.
  */
 @Component({
@@ -43,8 +40,6 @@ export class LuckyDrawComponent implements OnDestroy {
   private readonly analytics = inject(AnalyticsService);
   private readonly zone = inject(NgZone);
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('drawCanvas');
-  /** ?style=cards|gacha|claw|wheel previews a style without changing the config. */
-  private readonly styleParam = inject(ActivatedRoute).snapshot.queryParamMap.get('style');
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** The 3D draw (null until built, or when WebGL isn't available: then the flat wheel shows). */
   private scene: DrawScene | null = null;
@@ -99,8 +94,6 @@ export class LuckyDrawComponent implements OnDestroy {
         this.result.set(saved);
         this.state.set('done');
       }
-      const wanted = (this.styleParam || configs.get('lucky-draw-style') || 'cards').trim().toLowerCase();
-      this.style.set((DRAW_STYLES as readonly string[]).includes(wanted) ? (wanted as DrawStyle) : 'cards');
       queueMicrotask(() => this.sceneInput.set({ gifts: this.gifts, hub, style: this.style() }));
       return { configs, gifts: this.gifts, hub };
     }),
@@ -115,7 +108,7 @@ export class LuckyDrawComponent implements OnDestroy {
   }
 
   color(index: number, count: number): string {
-    return sliceColor(index, count);
+    return giftColor(index, count);
   }
 
   /** Middle of slice i, in degrees clockwise from the top. */
@@ -265,19 +258,7 @@ export class LuckyDrawComponent implements OnDestroy {
         };
         const gifts = this.gifts.map(({ emoji, name, image }) => ({ emoji, name, image }));
         const reduced = this.reducedMotion;
-        switch (this.style()) {
-          case 'gacha':
-            this.scene = new GachaScene(canvas, gifts, events, reduced);
-            break;
-          case 'claw':
-            this.scene = new ClawScene(canvas, gifts, events, reduced);
-            break;
-          case 'wheel':
-            this.scene = new WheelScene(canvas, gifts, hub, events, reduced);
-            break;
-          default:
-            this.scene = new CardsScene(canvas, gifts, hub, events, reduced);
-        }
+        this.scene = new CardsScene(canvas, gifts, hub, events, reduced);
       });
     } catch {
       this.flat.set(true);

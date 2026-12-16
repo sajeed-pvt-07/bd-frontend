@@ -59,44 +59,6 @@ export function whoosh(loudness = 1): void {
   source.start();
 }
 
-/** A low plastic thud (a capsule or box dropping). */
-export function clunk(loudness = 1): void {
-  const ctx = ready();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(190, now);
-  osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.35 * loudness, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.2);
-  const source = noise(ctx, 0.05, 4);
-  const g2 = ctx.createGain();
-  g2.gain.value = 0.12 * loudness;
-  source.connect(g2).connect(ctx.destination);
-  source.start();
-}
-
-/** A pop (a capsule or lid opening). */
-export function pop(): void {
-  const ctx = ready();
-  if (!ctx) return;
-  const source = noise(ctx, 0.12, 4);
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.Q.value = 0.8;
-  filter.frequency.setValueAtTime(1800, ctx.currentTime);
-  filter.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.1);
-  const gain = ctx.createGain();
-  gain.gain.value = 0.5;
-  source.connect(filter).connect(gain).connect(ctx.destination);
-  source.start();
-}
-
 /** A bright little arpeggio for the win. */
 export function chime(): void {
   const ctx = ready();

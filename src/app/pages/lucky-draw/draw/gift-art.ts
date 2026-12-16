@@ -83,9 +83,9 @@ function fitLines(ctx: CanvasRenderingContext2D, text: string, width: number, si
   return { lines: [text.length > 18 ? text.slice(0, 17) + '…' : text], size: size * 0.6 };
 }
 
-export type ArtKind = 'face' | 'badge' | 'label';
+export type ArtKind = 'face';
 
-const SIZES: Record<ArtKind, [number, number]> = { face: [768, 1080], badge: [256, 256], label: [512, 512] };
+const SIZES: Record<ArtKind, [number, number]> = { face: [768, 1080] };
 
 /** The site's handwriting font, for names on the cards. */
 const SCRIPT_FONT = '"Edu NSW ACT Cursive", cursive';
@@ -115,9 +115,8 @@ function twinkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
 }
 
 /**
- * The pictures the scenes use for each gift, drawn on canvases: a trading-card face, a round
- * badge (inside a capsule) and a box label. Photos load in the background and the pictures are
- * redrawn as each arrives.
+ * Each gift's trading-card face, drawn on a canvas. Photos load in the background and the faces
+ * are redrawn as each arrives.
  */
 export class GiftArt {
   private readonly photos = new Map<number, HTMLImageElement>();
@@ -192,9 +191,7 @@ export class GiftArt {
   private draw(kind: ArtKind, index: number, canvas: HTMLCanvasElement): void {
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (kind === 'face') this.drawFace(ctx, index);
-    else if (kind === 'badge') this.drawBadge(ctx, index);
-    else this.drawLabel(ctx, index);
+    this.drawFace(ctx, index);
   }
 
   /**
@@ -325,69 +322,6 @@ export class GiftArt {
     const middle = h * 0.885;
     lines.forEach((line, i) => ctx.fillText(line, w / 2, middle + (i - (lines.length - 1) / 2) * size * 1.12));
     ctx.shadowBlur = 0;
-  }
-
-  /** A round photo with a white ring (seen through a capsule). */
-  private drawBadge(ctx: CanvasRenderingContext2D, index: number): void {
-    const gift = this.gifts[index];
-    const s = SIZES.badge[0];
-    const c = s / 2;
-    ctx.beginPath();
-    ctx.arc(c, c, c - 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff8ec';
-    ctx.fill();
-    const photo = this.photos.get(index);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(c, c, c - 16, 0, Math.PI * 2);
-    ctx.clip();
-    if (photo) cover(ctx, photo, 16, 16, s - 32, s - 32);
-    else {
-      ctx.fillStyle = shade(this.color(index), 0.7);
-      ctx.fillRect(0, 0, s, s);
-      ctx.font = `${s * 0.5}px ${EMOJI_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(gift.emoji || '🎁', c, c + 8);
-    }
-    ctx.restore();
-  }
-
-  /** The front of a gift box: its colour with the photo in a rounded window and the name. */
-  private drawLabel(ctx: CanvasRenderingContext2D, index: number): void {
-    const gift = this.gifts[index];
-    const color = this.color(index);
-    const s = SIZES.label[0];
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, s, s);
-    const gradient = ctx.createLinearGradient(0, 0, 0, s);
-    gradient.addColorStop(0, 'rgba(255,255,255,0.18)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0.18)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, s, s);
-    const m = 56;
-    roundRect(ctx, m - 10, m - 26, s - 2 * m + 20, s - 2 * m + 20, 30);
-    ctx.fillStyle = '#fff8ec';
-    ctx.fill();
-    const photo = this.photos.get(index);
-    ctx.save();
-    roundRect(ctx, m, m - 16, s - 2 * m, s - 2 * m - 60, 22);
-    ctx.clip();
-    if (photo) cover(ctx, photo, m, m - 16, s - 2 * m, s - 2 * m - 60);
-    else {
-      ctx.fillStyle = shade(color, 0.7);
-      ctx.fillRect(0, 0, s, s);
-      ctx.font = `${s * 0.36}px ${EMOJI_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(gift.emoji || '🎁', s / 2, s / 2 - 40);
-    }
-    ctx.restore();
-    const { lines } = fitLines(ctx, gift.name, s - 2 * m - 10, 40);
-    ctx.fillStyle = '#3a1238';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(lines.length > 1 ? lines[0] + '…' : lines[0], s / 2, s - m - 12);
   }
 }
 
