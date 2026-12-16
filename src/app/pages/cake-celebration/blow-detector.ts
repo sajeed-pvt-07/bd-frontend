@@ -78,8 +78,14 @@ export class BlowDetector {
       this.stop();
       return false;
     }
-    if (!this.context) return false;
+    if (!this.context) {
+      // Stopped while the permission prompt was open (e.g. she tapped the candles): mic off now.
+      this.stream.getTracks().forEach((track) => track.stop());
+      this.stream = null;
+      return false;
+    }
     await this.context.resume();
+    if (!this.context || !this.stream) return false;
     const analyser = this.context.createAnalyser();
     analyser.fftSize = 1024;
     this.context.createMediaStreamSource(this.stream).connect(analyser);

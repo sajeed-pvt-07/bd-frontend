@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+// Each room fades in as you walk into it.
+.dp-room {
+  display: block;
+  animation: room-in 520ms ease both;
+}
+
+@keyframes room-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-room {
+    animation: none;
+  }
+}

@@ -1,0 +1,496 @@
+@use '../../../variables' as *;
+@use '../../../page-kit' as kit;
+
+:host {
+  display: block;
+  min-height: 100vh;
+  color: var(--text);
+}
+
+.lucky-page {
+  @include kit.page-shell;
+  overflow-x: hidden;
+}
+
+.lucky-header {
+  @include kit.page-header;
+}
+
+.lucky-eyebrow {
+  @include kit.eyebrow;
+}
+
+// What's in the draw: every gift, small, before she plays.
+.lucky-showcase {
+  width: min(560px, 100%);
+  margin: -4px 0 4px;
+  text-align: center;
+}
+
+.lucky-showcase-heading {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lucky-showcase-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lucky-showcase-item {
+  position: relative;
+  animation: showcase-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  @for $i from 1 through 12 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{$i * 50}ms;
+    }
+  }
+
+  &.is-open {
+    z-index: 5;
+  }
+}
+
+.lucky-showcase-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 4px;
+  border: 1.5px solid color-mix(in srgb, var(--gift-color) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gift-color) 18%, var(--surface));
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: help;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+
+  .is-open > & {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--gift-color) 35%, transparent);
+  }
+
+  img,
+  .lucky-showcase-emoji {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: cover;
+  }
+
+  .lucky-showcase-emoji {
+    font-size: 17px;
+  }
+}
+
+// The "why" bubble, above the pill.
+.lucky-showcase-why {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: calc(50% + var(--why-shift, 0px));
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  padding: 10px 13px;
+  border: 1.5px solid color-mix(in srgb, var(--gift-color) 60%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gift-color) 14%, var(--surface));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: why-in 180ms ease-out both;
+
+  &::after {
+    position: absolute;
+    top: 100%;
+    left: calc(50% - var(--why-shift, 0px));
+    border: 7px solid transparent;
+    border-top-color: color-mix(in srgb, var(--gift-color) 60%, transparent);
+    content: '';
+    transform: translateX(-50%);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.lucky-showcase-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--gift-color) 30%, transparent);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+}
+
+// The same bubble over a card in the 3D scene (placed at the card's top edge).
+.card-why {
+  bottom: auto;
+  z-index: 6;
+  transform: translate(-50%, calc(-100% - 10px));
+  animation-name: card-why-in;
+
+  .card-why-name {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+    text-transform: uppercase;
+  }
+}
+
+@keyframes card-why-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 2px));
+  }
+}
+
+@keyframes why-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+@keyframes showcase-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+// The 3D draw: tall enough for the machine (or cards) and its show.
+.draw-stage {
+  position: relative;
+  width: min(480px, 100vw);
+  height: min(124vw, 600px, 64dvh);
+  min-height: 360px;
+  margin: -6px 0 -12px;
+  touch-action: pan-y;
+
+  &.is-cards {
+    height: min(118vw, 560px, 62dvh);
+  }
+}
+
+.draw-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  .is-wheel & {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+.lucky-hint {
+  font-weight: 600;
+  opacity: 0.8;
+
+  &.is-strong {
+    color: var(--text);
+    font-size: 1.1em;
+    opacity: 1;
+    animation: hint-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes hint-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.wheel-area {
+  position: relative;
+  width: min(360px, 86vw);
+  aspect-ratio: 1;
+  margin-top: 6px;
+}
+
+// The pointer at the top: the slice under it is the gift.
+.wheel-pointer {
+  position: absolute;
+  z-index: 2;
+  top: -10px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 15px solid transparent;
+  border-left: 15px solid transparent;
+  border-top: 30px solid var(--accent);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25));
+  transform: translateX(-50%);
+}
+
+.wheel {
+  width: 100%;
+  height: 100%;
+  border: 6px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: 0 18px 40px var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
+  transition-property: transform;
+  // Fast at first, then a long, teasing slow-down.
+  transition-timing-function: cubic-bezier(0.12, 0.7, 0.14, 1);
+  will-change: transform;
+}
+
+.wheel-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wheel-slice {
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.wheel-emoji {
+  font-size: 17px;
+  text-anchor: middle;
+}
+
+.wheel-label {
+  fill: #2b2340;
+  font-size: 8px;
+  font-weight: 800;
+  text-anchor: middle;
+
+  &.is-small {
+    font-size: 6.5px;
+  }
+}
+
+.wheel-hub-ring {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.wheel-hub-emoji {
+  font-size: 20px;
+  text-anchor: middle;
+}
+
+.lucky-status {
+  min-height: 1.5em;
+  margin: 18px 0 0;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.lucky-result {
+  display: flex;
+  max-width: 420px;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 14px 30px var(--shadow);
+  text-align: center;
+  animation: result-in 480ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  h2 {
+    margin: 10px 0 6px;
+    font-family: $cursive-font;
+    font-size: clamp(26px, 6vw, 34px);
+    line-height: 1.15;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+}
+
+.lucky-result-image {
+  width: 140px;
+  height: 140px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: #fff;
+}
+
+.lucky-result-emoji {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.lucky-practice {
+  margin-top: 10px !important;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.lucky-error,
+.lucky-empty {
+  max-width: 420px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.lucky-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.lucky-spin,
+.lucky-continue {
+  @include kit.continue-button;
+}
+
+.lucky-spin {
+  min-width: 160px;
+  border: 0;
+  background: linear-gradient(135deg, #ff4fa3, #7c5cff);
+  color: #fff;
+
+  &:hover {
+    background: linear-gradient(135deg, #ff4fa3, #7c5cff);
+  }
+}
+
+@keyframes result-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lucky-result {
+    animation: none;
+  }
+}
+
+.lucky-why {
+  margin: 10px auto 0;
+  max-width: 34ch;
+  color: var(--text);
+  font-family: $cursive-font;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.lucky-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+.lucky-choice-label {
+  font-weight: 700;
+}
+
+.lucky-choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lucky-chip {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-picked {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 22%, var(--surface));
+  }
+}
+
+.lucky-choice-form {
+  display: flex;
+  gap: 8px;
+  width: min(340px, 100%);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+}
+
+.lucky-choice-save,
+.lucky-choice-change {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #1b1028;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.lucky-choice-change {
+  background: none;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+.lucky-choice-saved {
+  margin: 0;
+  font-weight: 800;
+}

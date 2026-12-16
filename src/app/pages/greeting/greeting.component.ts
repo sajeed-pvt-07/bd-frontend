@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import confetti from 'canvas-confetti';
 import { LucideAngularModule } from 'lucide-angular';
@@ -42,6 +42,14 @@ export class GreetingComponent {
   public greetingMessage: string = '';
 
   readonly hasError$ = new BehaviorSubject(false);
+  readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Handwritten letter (photos): the envelope is opened. Starts open for reduced motion. */
+  readonly envelopeOpen = signal(this.reducedMotion);
+  /** The letter page shown full screen, and whether it's zoomed in. */
+  readonly zoomedPage = signal<number | null>(null);
+  readonly zoomedIn = signal(false);
+  /** Letter photos: show the handwritten pages, or the same letter typed (in case the writing is hard to read). */
+  readonly letterView = signal<'handwritten' | 'typed'>('handwritten');
   readonly usersLoading$ = this.userService.getLoading();
 
   @ViewChild('greetingCard')
@@ -112,6 +120,54 @@ export class GreetingComponent {
     }),
     shareReplay(1),
   );
+
+  /** The flap lifting and the letter sliding up, just before the pages appear. */
+  readonly envelopeOpening = signal(false);
+
+  openEnvelope(): void {
+    if (this.envelopeOpen() || this.envelopeOpening()) return;
+    this.analyticsService.track('LETTER_OPEN');
+    this.envelopeOpening.set(true);
+    setTimeout(() => {
+      this.envelopeOpen.set(true);
+      this.scrollToLetter();
+    }, 950);
+  }
+
+  showLetter(view: 'handwritten' | 'typed'): void {
+    this.letterView.set(view);
+    this.scrollToLetter();
+  }
+
+  /**
+   * Brings the letter to the top of the screen (the view switch first), so on a phone she
+   * sees the letter straight away; the Continue button stays pinned at the bottom.
+   */
+  private scrollToLetter(): void {
+    setTimeout(() => {
+      const target = document.querySelector('.letter-view-switch, .letter-pages');
+      target?.scrollIntoView({ block: 'start', behavior: this.reducedMotion ? 'auto' : 'smooth' });
+    }, 60);
+  }
+
+  openPage(index: number): void {
+    this.zoomedPage.set(index);
+    this.zoomedIn.set(false);
+  }
+
+  closePage(): void {
+    this.zoomedPage.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closePage();
+  }
+
+  /** "Page {n}" style labels from configs. */
+  pageText(key: string, n: number, name = ''): string {
+    return this.text(key, name).replace('{n}', String(n));
+  }
 
   continueToTimeline(user: User | null) {
     if (!user) {

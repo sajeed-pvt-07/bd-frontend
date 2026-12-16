@@ -26,7 +26,9 @@ type AnalyticsEventType =
   | 'TOUR_START'
   | 'TOUR_SKIP'
   | 'WRITE_BACK_SEND'
-  | 'WRITE_BACK_SKIP';
+  | 'WRITE_BACK_SKIP'
+  | 'LETTER_OPEN'
+  | 'LUCKY_DRAW_SPIN';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
@@ -164,7 +166,9 @@ export class AnalyticsService {
       firstSegment === 'thank-you' ||
       firstSegment === 'write-back' ||
       firstSegment === 'open-when' ||
-      firstSegment === 'party'
+      firstSegment === 'party' ||
+      firstSegment === 'dp-eras' ||
+      firstSegment === 'lucky-draw'
     ) {
       return firstSegment;
     }

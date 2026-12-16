@@ -23,6 +23,9 @@ import { SongCutterComponent } from '../../components/song-cutter/song-cutter.co
 
 type AdminTab = 'analytics' | 'lock' | 'replies' | 'configs' | 'users' | 'greetings' | 'timeline' | 'songs';
 
+import { ImageUploadComponent } from '../../components/image-upload/image-upload.component';
+import { LuckyDrawResult } from '../../models/LuckyDraw';
+
 @Component({
   selector: 'app-admin-workspace',
   standalone: true,
@@ -33,6 +36,7 @@ type AdminTab = 'analytics' | 'lock' | 'replies' | 'configs' | 'users' | 'greeti
     AdminAnalyticsComponent,
     TimelineMediaComponent,
     ConfigListEditorComponent,
+    ImageUploadComponent,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -70,6 +74,8 @@ export class AdminWorkspaceComponent implements OnInit {
   /** Songs split by type, each list with its own play order (bgm player, covers, party page). */
   songGroups: { type: string; songs: Song[] }[] = [];
   replies: Reply[] = [];
+  /** Her saved lucky-draw spin (null: not spun yet). */
+  luckyDraw: LuckyDrawResult | null = null;
   siteLockStatus: AdminSiteLock | null = null;
   readonly lockModes = [
     { id: 'OPEN', label: 'Open', hint: 'Everyone sees the site.' },
@@ -90,6 +96,8 @@ export class AdminWorkspaceComponent implements OnInit {
     'open-when-notes': 'Open When notes',
     'next-season-cards': 'Dream cards (next season)',
     'write-back-reaction-options': 'Reaction emojis',
+    'dp-eras': 'DP eras',
+    'lucky-draw-gifts': 'Lucky-draw gifts',
   };
   /** Set while editing a list config as items (null: the plain text box). */
   listSchema: ListSchema | null = null;
@@ -317,7 +325,32 @@ export class AdminWorkspaceComponent implements OnInit {
   }
 
   editGreeting(greeting: Greeting): void {
-    this.greetingDraft = { ...greeting };
+    this.greetingDraft = { ...greeting, letterImages: [...(greeting.letterImages ?? [])] };
+  }
+
+  addLetterPage(url: string): void {
+    this.greetingDraft.letterImages = [...(this.greetingDraft.letterImages ?? []), url];
+  }
+
+  moveLetterPage(index: number, by: number): void {
+    const pages = [...(this.greetingDraft.letterImages ?? [])];
+    const to = index + by;
+    if (to < 0 || to >= pages.length) return;
+    [pages[index], pages[to]] = [pages[to], pages[index]];
+    this.greetingDraft.letterImages = pages;
+  }
+
+  /** Taken off the draft; the photo itself is deleted from R2 when the greeting is saved. */
+  removeLetterPage(index: number): void {
+    if (!window.confirm(`Remove page ${index + 1}? It's deleted from R2 when you save the greeting.`)) return;
+    this.greetingDraft.letterImages = (this.greetingDraft.letterImages ?? []).filter((_, i) => i !== index);
+  }
+
+  resetLuckyDraw(): void {
+    if (!window.confirm(`Reset the lucky draw? "${this.luckyDraw?.gift}" is forgotten and she can spin again.`)) return;
+    this.runMutation(this.contentService.resetLuckyDraw(), 'Lucky draw reset: she can spin again.', () => {
+      this.luckyDraw = null;
+    });
   }
 
   saveGreeting(): void {
@@ -685,6 +718,7 @@ export class AdminWorkspaceComponent implements OnInit {
       timelineItems: this.contentService.getTimelineItems(),
       songs: this.contentService.getSongs(),
       replies: this.contentService.getReplies(),
+      luckyDraw: this.contentService.getLuckyDraw().pipe(catchError(() => of(null))),
       siteLock: this.contentService.getSiteLock(),
       upload: this.contentService.getUploadStatus().pipe(catchError(() => of({ configured: false, maxSongBytes: 0 }))),
     }).subscribe({
@@ -696,6 +730,7 @@ export class AdminWorkspaceComponent implements OnInit {
         this.songs = content.songs;
         this.songGroups = this.groupSongs(content.songs);
         this.replies = content.replies;
+        this.luckyDraw = content.luckyDraw;
         this.siteLockStatus = content.siteLock;
         this.uploadConfigured = content.upload.configured;
         this.contentLoading = false;
@@ -730,7 +765,7 @@ export class AdminWorkspaceComponent implements OnInit {
   }
 
   private emptyGreeting(): Greeting {
-    return { userId: '', message: '', active: true };
+    return { userId: '', message: '', active: true, letterImages: [] };
   }
 
   private emptyTimelineItem(): TimelineItem {

@@ -1,0 +1,29 @@
+<main class="mosaic-page">
+  @if (viewModel$ | async; as vm) {
+    <header class="mosaic-header">
+      @if (vm.configs.get('dp-mosaic-eyebrow')) {
+        <span class="mosaic-eyebrow">{{ vm.configs.get('dp-mosaic-eyebrow') }}</span>
+      }
+      <h1>{{ vm.configs.get('dp-mosaic-heading') }}</h1>
+    </header>
+
+    <section class="mosaic-stage" [class.is-zoomed]="zoomedIn()">
+      <canvas #canvas class="mosaic-canvas" [attr.aria-label]="vm.configs.get('dp-mosaic-heading')" role="img"></canvas>
+      @if (zoomedIn()) {
+        <button type="button" class="mosaic-reset" (click)="resetZoom()" [attr.aria-label]="vm.configs.get('dp-mosaic-reset-label')">⤢</button>
+      }
+      @if (picked(); as era) {
+        <div class="mosaic-picked" role="status">
+          <img [src]="era.image" alt="" />
+          <span>{{ era.caption }}@if (era.when) { <small>{{ era.when }}</small> }</span>
+        </div>
+      }
+    </section>
+
+    <p class="mosaic-hint" [class.is-visible]="assembled() && !zoomedIn()">{{ vm.configs.get('dp-mosaic-hint') }}</p>
+
+    <nav class="mosaic-actions">
+      <button type="button" class="mosaic-continue" (click)="continue()">{{ vm.configs.get('dp-mosaic-continue-button') }}</button>
+    </nav>
+  }
+</main>

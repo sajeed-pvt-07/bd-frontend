@@ -1,0 +1,52 @@
+.image-upload {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.image-upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px dashed currentColor;
+  font-size: 0.85rem;
+  cursor: pointer;
+  width: fit-content;
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  &.busy {
+    cursor: progress;
+    opacity: 0.75;
+  }
+}
+
+.image-upload-error {
+  color: #c0392b;
+  font-size: 0.8rem;
+}
+
+.image-upload-retry {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #c0392b;
+  border-radius: 999px;
+  background: #fff5f4;
+  color: #c0392b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

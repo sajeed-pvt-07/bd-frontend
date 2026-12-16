@@ -244,7 +244,9 @@ export class CakeCelebrationComponent implements AfterViewInit, OnDestroy {
 
   private blowOut(): void {
     if (this.phase() !== 'wish' && this.phase() !== 'listening') return;
+    // Mic off straight away, then the music comes on for the celebration.
     this.stopListening();
+    this.mediaPlayback.wantMusic();
     this.micLevel.set(0);
     this.phase.set('blown');
     void this.scene?.blowOut();

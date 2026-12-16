@@ -27,6 +27,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/next-season/next-season.component').then((m) => m.NextSeasonComponent),
   },
   {
+    // The DP Museum: entrance mosaic → 3D hall → snow-globe gift shop (skipped when there are no DPs).
+    path: 'dp-eras',
+    loadComponent: () => import('./pages/dp-eras/dp-eras.component').then((m) => m.DpErasComponent),
+  },
+  {
     path: 'thank-you',
     loadComponent: () => import('./pages/thank-you/thank-you.component').then((m) => m.ThankYouComponent),
   },
@@ -36,13 +41,19 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/write-back/write-back.component').then((m) => m.WriteBackComponent),
   },
   {
-    path: 'open-when',
-    loadComponent: () => import('./pages/open-when/open-when.component').then((m) => m.OpenWhenComponent),
+    // The surprise: a wheel of gifts, one saved spin.
+    path: 'lucky-draw',
+    loadComponent: () => import('./pages/lucky-draw/lucky-draw.component').then((m) => m.LuckyDrawComponent),
   },
   {
-    // The last stop, after the open-when notes: a spinning record and the party songs.
+    // A spinning record and the party songs.
     path: 'party',
     loadComponent: () => import('./pages/party/party.component').then((m) => m.PartyComponent),
+  },
+  {
+    // The end: the open-when notes (and the replay).
+    path: 'open-when',
+    loadComponent: () => import('./pages/open-when/open-when.component').then((m) => m.OpenWhenComponent),
   },
   {
     path: 'admin',

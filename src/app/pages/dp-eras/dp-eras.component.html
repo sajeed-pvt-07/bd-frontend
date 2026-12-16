@@ -1,0 +1,13 @@
+@if (hasDps$ | async) {
+  @switch (room()) {
+    @case ('entrance') {
+      <app-dp-mosaic class="dp-room" (done)="go('hall')" />
+    }
+    @case ('hall') {
+      <app-dp-museum class="dp-room" (done)="go('shop')" />
+    }
+    @case ('shop') {
+      <app-dp-globe class="dp-room" (done)="finish()" />
+    }
+  }
+}

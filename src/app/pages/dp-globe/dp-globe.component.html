@@ -1,0 +1,24 @@
+<main class="globe-page">
+  @if (configs$ | async; as configs) {
+    <header class="globe-header">
+      @if (configs.get('dp-globe-eyebrow')) {
+        <span class="globe-eyebrow">{{ configs.get('dp-globe-eyebrow') }}</span>
+      }
+      <h1>{{ configs.get('dp-globe-heading') }}</h1>
+    </header>
+
+    <section class="globe-stage">
+      <canvas #canvas class="globe-canvas" role="img" [attr.aria-label]="configs.get('dp-globe-heading')"></canvas>
+    </section>
+
+    <p class="globe-hint">{{ configs.get(motion.active() ? 'dp-globe-hint-phone' : 'dp-globe-hint') }}</p>
+
+    <nav class="globe-actions">
+      <button type="button" class="globe-shake" (click)="shakeButton()" [disabled]="!ready()">{{ configs.get('dp-globe-shake-button') }}</button>
+      @if (motion.needsPermission()) {
+        <button type="button" class="globe-enable" (click)="enableMotion()">{{ configs.get('dp-globe-enable-motion') }}</button>
+      }
+      <button type="button" class="globe-continue" (click)="continue()">{{ configs.get('dp-globe-continue-button') }}</button>
+    </nav>
+  }
+</main>

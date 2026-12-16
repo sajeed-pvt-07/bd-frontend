@@ -3,7 +3,8 @@
 :host {
   display: block;
   min-height: 100vh;
-  overflow: hidden;
+  // clip, not hidden: hidden would stop the Continue button from staying pinned (sticky).
+  overflow: clip;
   background:
     radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--primary) var(--page-glow-primary), transparent), transparent 28%),
     radial-gradient(circle at 84% 10%, color-mix(in srgb, var(--primary-hover) var(--page-glow-secondary), transparent), transparent 28%),
@@ -39,7 +40,8 @@
   box-shadow: 0 26px 70px color-mix(in srgb, var(--shadow) 82%, transparent);
   isolation: isolate;
   text-align: center;
-  animation: card-enter 600ms ease both;
+  // backwards, not both: a transform left behind would trap the full-screen letter view inside the card.
+  animation: card-enter 600ms ease backwards;
 }
 
 .greeting-card:focus {
@@ -222,6 +224,372 @@ strong {
   transform: translateX(120%);
 }
 
+// No letter photos: the message on lined letter paper, in handwriting.
+.letter-paper {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  width: min(560px, 100%);
+  box-sizing: border-box;
+  margin-top: 28px;
+  padding: 26px 24px 22px 46px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 32px, rgba(232, 90, 90, 0.45) 32px, rgba(232, 90, 90, 0.45) 34px, transparent 34px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 33px, rgba(80, 130, 200, 0.28) 33px, rgba(80, 130, 200, 0.28) 34px),
+    #fffdf6;
+  // The rules start where the text does (the top padding), so each line sits on one.
+  background-position: 0 0, 0 26px, 0 0;
+  box-shadow: 0 14px 30px var(--shadow), 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: #23324a;
+  text-align: left;
+  transform: rotate(-0.6deg);
+
+  p {
+    max-width: none;
+    margin: 0;
+    color: inherit;
+    font-family: $cursive-font;
+    font-size: clamp(18px, 2.6vw, 22px);
+    line-height: 34px;
+    white-space: pre-line;
+  }
+
+  strong {
+    justify-self: end;
+    margin-top: 12px;
+    color: #23324a;
+  }
+}
+
+// After the envelope opens the page scrolls here, leaving room for the top buttons.
+.letter-view-switch,
+.letter-pages {
+  scroll-margin-top: 92px;
+}
+
+// A long letter mustn't hide the way on: Continue stays pinned to the bottom of the screen
+// while she reads, and settles into place below the letter.
+.continue-button {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+// Handwritten pages or the same letter typed out.
+.letter-view-switch {
+  display: inline-flex;
+  margin-top: 24px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+
+  button {
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+
+    &.is-active {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.letter-paper.is-typed {
+  margin-top: 18px;
+  animation: letter-out 400ms ease both;
+
+  // Typed means easy to read: the site's normal font, not handwriting.
+  p {
+    font-family: $font-body;
+    font-size: 16px;
+  }
+}
+
+// Letter photos: first a sealed envelope (tap to open)…
+.envelope {
+  position: relative;
+  width: min(320px, 80vw);
+  aspect-ratio: 1.55;
+  margin-top: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: envelope-wiggle 2.6s ease-in-out 1.2s infinite;
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 6px;
+  }
+}
+
+.envelope-back,
+.envelope-front,
+.envelope-flap,
+.envelope-letter {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+
+.envelope-back {
+  background: #e9c9a3;
+  box-shadow: 0 16px 34px var(--shadow);
+}
+
+.envelope-letter {
+  inset: 8% 7% 10%;
+  background: #fffdf6;
+  border-radius: 3px;
+}
+
+// The pocket: everything but the V at the top, so the letter only peeks out once the flap lifts.
+.envelope-front {
+  background: linear-gradient(160deg, #f3d6b3, #ebc79d);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope-flap {
+  background: linear-gradient(to bottom, #e3bd92, #dcb185);
+  clip-path: polygon(0 0, 100% 0, 50% 58%);
+  transform-origin: top;
+}
+
+.envelope-seal {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  font-size: 30px;
+  transform: translate(-50%, -50%);
+}
+
+.envelope-to {
+  position: absolute;
+  right: 10%;
+  bottom: 12%;
+  color: #6b4a2b;
+  font-family: $cursive-font;
+  font-size: 20px;
+  text-transform: capitalize;
+}
+
+.envelope-flap {
+  z-index: 2;
+  transition: transform 450ms ease;
+}
+
+.envelope-front {
+  z-index: 1;
+}
+
+.envelope-seal,
+.envelope-to {
+  z-index: 3;
+  transition: opacity 200ms ease;
+}
+
+.envelope-letter {
+  transition: transform 500ms cubic-bezier(0.3, 1.3, 0.5, 1) 380ms;
+}
+
+.envelope.is-opening {
+  animation: none;
+
+  .envelope-flap {
+    z-index: 0;
+    transform: rotateX(180deg);
+  }
+
+  .envelope-seal,
+  .envelope-to {
+    opacity: 0;
+  }
+
+  .envelope-letter {
+    transform: translateY(-55%);
+  }
+}
+
+.envelope-hint {
+  margin-top: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+// …then the pages, side by side to swipe through. Tap one to see it big.
+.letter-pages {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  gap: 16px;
+  margin-top: 26px;
+  padding: 6px 4px 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+
+  &.is-single {
+    justify-content: center;
+  }
+}
+
+.letter-page {
+  flex: 0 0 min(78%, 380px);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #fffdf6;
+  box-shadow: 0 14px 30px var(--shadow), 0 1px 3px rgba(0, 0, 0, 0.15);
+  cursor: zoom-in;
+  scroll-snap-align: center;
+  animation: letter-out 700ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  animation-delay: calc(var(--i, 0) * 120ms);
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    border-radius: 3px;
+    user-select: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
+
+.letter-zoom-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.letter-lightbox {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0c0a12;
+}
+
+.letter-lightbox-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: auto;
+  cursor: zoom-in;
+  touch-action: pan-x pan-y pinch-zoom;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  &.is-zoomed {
+    display: block;
+    cursor: zoom-out;
+
+    img {
+      max-width: none;
+      max-height: none;
+      width: 200%;
+    }
+  }
+}
+
+// Close is always reachable at the top right too (the bar below can end up off screen).
+.letter-lightbox-x {
+  position: fixed;
+  z-index: 2;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(20, 16, 30, 0.75);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.letter-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  color: #fff;
+
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  .letter-lightbox-close {
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+@keyframes envelope-wiggle {
+  0%, 84%, 100% { transform: rotate(0); }
+  88% { transform: rotate(-2.5deg); }
+  92% { transform: rotate(2.5deg); }
+  96% { transform: rotate(-1deg); }
+}
+
+@keyframes letter-out {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.92) rotate(-2deg);
+  }
+}
+
 .state-panel {
   padding: 28px;
   border: 1px solid var(--border);
@@ -243,6 +611,14 @@ strong {
 
   p {
     max-width: 32ch;
+  }
+
+  .letter-paper {
+    padding-left: 40px;
+
+    p {
+      max-width: none;
+    }
   }
 }
 
@@ -276,7 +652,9 @@ strong {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing-cursor {
+  .typing-cursor,
+  .envelope,
+  .letter-page {
     animation: none;
   }
 }

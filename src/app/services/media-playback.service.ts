@@ -15,6 +15,14 @@ export class MediaPlaybackService {
 
   readonly anyPlaying$: Observable<boolean> = this.playing.asObservable();
 
+  private readonly wanted = new Subject<void>();
+  /** A page wants the background music playing now (unless she paused it herself). */
+  readonly musicWanted$: Observable<void> = this.wanted.asObservable();
+
+  wantMusic(): void {
+    this.wanted.next();
+  }
+
   started(sourceId: string): void {
     this.active.add(sourceId);
     this.playing.next(true);

@@ -29,6 +29,8 @@ const PAGE_TOURS: { match: (url: string) => boolean; ready: string; tour: () => 
     ready: '.thank-you-page',
     tour: () => (document.querySelector('.thank-you-wheel') ? 'thank-you' : 'thank-you-fallback'),
   },
+  { match: (url) => url.startsWith('/dp-eras'), ready: '.dp-strip', tour: () => 'dp-eras' },
+  { match: (url) => url.startsWith('/lucky-draw'), ready: '.wheel-area, .lucky-empty', tour: () => 'lucky-draw' },
   { match: (url) => url.startsWith('/write-back'), ready: '.write-back-card', tour: () => 'write-back' },
   {
     match: (url) => url.startsWith('/open-when'),

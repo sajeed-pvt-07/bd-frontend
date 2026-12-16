@@ -1,12 +1,67 @@
 <div class="list-editor">
   <p class="list-hint">{{ schema.hint }} Drag ⠿ (or use ↑ ↓) to change the order. Nothing changes on the site until you press Save config.</p>
 
+  @if (toggleFields.length) {
+    <div class="list-counts" role="status">
+      @for (field of toggleFields; track field.key) {
+        <span class="list-count" [class.is-full]="field.toggle!.max != null && onCount(field) >= field.toggle!.max!">
+          {{ field.label }}: <strong>{{ onCount(field) }}</strong>
+          @if (field.toggle!.max != null) {
+            / {{ field.toggle!.max }} max ({{ field.toggle!.max! - onCount(field) > 0 ? (field.toggle!.max! - onCount(field)) + ' left' : 'full' }})
+          } @else {
+            / {{ rows.length }}
+          }
+        </span>
+      }
+    </div>
+  }
+
+  @if (imageField) {
+    <div class="list-view-switch" role="group" aria-label="View">
+      <button type="button" [class.is-active]="view() === 'grid'" (click)="setView('grid')">▦ Grid (drag to reorder)</button>
+      <button type="button" [class.is-active]="view() === 'list'" (click)="setView('list')">☰ List (edit details)</button>
+    </div>
+  }
+
+  @if (view() === 'grid' && imageField; as image) {
+    <p class="list-grid-hint">Drag a photo to move it (on a phone: press and hold, then drag). Tap a photo to edit its details.</p>
+    <ol class="list-grid" cdkDropList cdkDropListOrientation="mixed" [cdkDropListData]="rows" (cdkDropListDropped)="drop($event)">
+      @for (row of rows; track row.uid; let i = $index) {
+        <li class="list-tile" cdkDrag [cdkDragData]="row" [cdkDragStartDelay]="{ touch: 220, mouse: 0 }"
+          [class.is-hidden]="toggleFields.length && !isOn(toggleFields[0], row.item)">
+          <span class="list-tile-number">{{ i + 1 }}</span>
+          @if (row.item[image.key]) {
+            <img [src]="row.item[image.key]" alt="" loading="lazy" draggable="false" (click)="openRow(row)" />
+          } @else {
+            <button type="button" class="list-tile-empty" (click)="openRow(row)">No photo</button>
+          }
+          @if (toggleFields.length) {
+            <span class="list-tile-toggles">
+              @for (field of toggleFields; track field.key) {
+                <button type="button" class="list-tile-toggle" [class.is-on]="isOn(field, row.item)"
+                  [disabled]="isBlocked(field, row.item)" (click)="setToggle(field, row.item, !isOn(field, row.item))"
+                  [attr.aria-pressed]="isOn(field, row.item)" [attr.aria-label]="field.label + ' ' + (i + 1)" [title]="field.label">
+                  {{ field.label.split(' ')[0] }}
+                </button>
+              }
+            </span>
+          }
+          <div class="list-tile-placeholder" *cdkDragPlaceholder></div>
+        </li>
+      }
+    </ol>
+  } @else {
   <ol class="list-rows" cdkDropList [cdkDropListData]="rows" (cdkDropListDropped)="drop($event)">
     @for (row of rows; track row.uid; let i = $index; let first = $first; let last = $last) {
-      <li class="list-row" cdkDrag [cdkDragData]="row" [class.is-compact]="schema.fields.length === 1">
+      <li class="list-row" [id]="'list-row-' + row.uid" cdkDrag [cdkDragData]="row" [class.is-compact]="schema.fields.length === 1">
         <div class="list-row-bar">
           <button type="button" class="drag-handle" cdkDragHandle [attr.aria-label]="'Drag ' + schema.itemName + ' ' + (i + 1)">⠿</button>
-          <span class="list-row-number">{{ i + 1 }}</span>
+          @if (rows.length > 8) {
+            <input class="list-row-pos" type="number" min="1" [max]="rows.length" [value]="i + 1" (change)="moveTo(i, $event)"
+              [attr.aria-label]="'Position of ' + schema.itemName + ' ' + (i + 1) + ' (type a number to move it)'" title="Type a number to move it there">
+          } @else {
+            <span class="list-row-number">{{ i + 1 }}</span>
+          }
           @if (schema.fields.length === 1) {
             <input
               class="list-row-single"
@@ -29,6 +84,31 @@
         @if (schema.fields.length > 1) {
           <div class="list-row-fields">
             @for (field of schema.fields; track field.key; let f = $index) {
+              @if (field.toggle) {
+                <label class="list-toggle" [class.is-blocked]="isBlocked(field, row.item)">
+                  <input type="checkbox" [checked]="isOn(field, row.item)" [disabled]="isBlocked(field, row.item)"
+                    (change)="setToggle(field, row.item, $any($event.target).checked)">
+                  {{ field.label }}
+                  @if (isBlocked(field, row.item)) { <em>(max {{ field.toggle.max }} reached)</em> }
+                </label>
+              } @else if (field.image) {
+                <div class="list-field is-wide list-image-field">
+                  <label [for]="'list-field-' + i + '-' + f">{{ field.label }}@if (field.optional) { <em> (optional)</em> }</label>
+                  <div class="list-image-row">
+                    @if (row.item[field.key]) {
+                      <img class="list-image-thumb" [src]="row.item[field.key]" alt="" loading="lazy" />
+                    }
+                    <input
+                      [id]="'list-field-' + i + '-' + f"
+                      [name]="'list-' + row.uid + '-' + field.key"
+                      placeholder="https://…"
+                      [(ngModel)]="row.item[field.key]"
+                      (ngModelChange)="emit()"
+                    >
+                    <app-image-upload [folder]="field.image" [label]="row.item[field.key] ? 'Upload another' : 'Upload'" (uploaded)="row.item[field.key] = $event; emit()" />
+                  </div>
+                </div>
+              } @else {
               <label class="list-field" [class.is-narrow]="field.narrow" [class.is-wide]="field.multiline">
                 <span>{{ field.label }}@if (field.optional) { <em> (optional)</em> }</span>
                 @if (field.multiline) {
@@ -48,6 +128,7 @@
                   >
                 }
               </label>
+              }
             }
           </div>
         }
@@ -56,6 +137,12 @@
       <li class="list-empty">No {{ schema.itemName }}s yet.</li>
     }
   </ol>
+  }
 
-  <button type="button" class="button button-quiet list-add" (click)="add()">+ Add {{ schema.itemName }}</button>
+  <div class="list-add-row">
+    <button type="button" class="button button-quiet list-add" (click)="add()">+ Add {{ schema.itemName }}</button>
+    @if (imageField; as field) {
+      <app-image-upload [folder]="field.image!" [multiple]="true" [label]="'⬆ Upload many ' + field.label.toLowerCase() + 's (one ' + schema.itemName + ' each)'" (uploaded)="addWithImage(field.key, $event)" />
+    }
+  </div>
 </div>

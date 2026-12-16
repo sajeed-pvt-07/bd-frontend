@@ -24,7 +24,7 @@ type WriteBackState = 'writing' | 'sending' | 'sent';
 
 /**
  * After the thank-you ring: her turn. She can react with an emoji, pick a favourite season,
- * write a message (any one is enough), or skip straight to the open-when notes.
+ * write a message (any one is enough), or skip straight to the surprise (the lucky draw).
  */
 @Component({
   selector: 'app-write-back',
@@ -182,6 +182,6 @@ export class WriteBackComponent implements OnDestroy {
 
   skip(): void {
     this.analytics.track('WRITE_BACK_SKIP');
-    this.router.navigate(['/open-when']);
+    this.router.navigate(['/lucky-draw']);
   }
 }

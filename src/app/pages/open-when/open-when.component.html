@@ -39,11 +39,8 @@
     }
 
     <nav class="notes-navigation">
-      <a class="notes-link secondary-link" routerLink="/thank-you">{{ viewModel.configs.get('open-when-back-link') }}</a>
+      <a class="notes-link secondary-link" routerLink="/party">{{ viewModel.configs.get('open-when-back-link') }}</a>
       <a class="notes-link" routerLink="/home" (click)="replayJourney()">{{ viewModel.configs.get('open-when-replay-link') }}</a>
-      @if (viewModel.configs.get('open-when-party-link')) {
-        <a class="notes-link party-link" routerLink="/party">{{ viewModel.configs.get('open-when-party-link') }}</a>
-      }
     </nav>
   }
 </main>

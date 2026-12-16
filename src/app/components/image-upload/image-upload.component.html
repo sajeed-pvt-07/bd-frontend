@@ -1,0 +1,16 @@
+<span class="image-upload">
+  <label class="image-upload-button" [class.busy]="progress() !== null">
+    <input type="file" accept="image/*" [multiple]="multiple" (change)="pick($event)" [disabled]="progress() !== null" />
+    @if (progress() !== null) {
+      Uploading {{ status() }} {{ progress() }}%
+    } @else {
+      {{ label }}
+    }
+  </label>
+  @if (error()) {
+    <span class="image-upload-error" role="alert">{{ error() }}</span>
+  }
+  @if (failedFiles().length && progress() === null) {
+    <button type="button" class="image-upload-retry" (click)="retryFailed()">↻ Retry {{ failedFiles().length }} failed</button>
+  }
+</span>

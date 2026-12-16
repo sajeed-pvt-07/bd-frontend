@@ -134,6 +134,21 @@
               {{ adminDevice ? 'Count it as a visitor' : 'Mark as my browser' }}
             </button>
           </div>
+          <div class="device-card lucky-draw-card">
+            <p>
+              @if (luckyDraw) {
+                <strong>Lucky draw:</strong> {{ luckyDraw.emoji }} {{ luckyDraw.gift }} · spun {{ luckyDraw.spunAt | date: 'd MMM yyyy, h:mm a' : '+0530' }} IST
+                @if (luckyDraw.choice) {
+                  · her pick: <strong>{{ luckyDraw.choice }}</strong>
+                }
+              } @else {
+                <strong>Lucky draw:</strong> not spun yet. Spins from this browser are practice (not saved) while it's marked as yours.
+              }
+            </p>
+            @if (luckyDraw) {
+              <button class="button button-danger" type="button" [disabled]="saving" (click)="resetLuckyDraw()">Reset spin</button>
+            }
+          </div>
           <div class="record-list reply-list" aria-label="Replies">
             @for (reply of replies; track reply.id) {
               <article class="record-card reply-card">
@@ -288,9 +303,29 @@
                 }
               </select>
               <label for="greeting-message">Greeting text</label>
-              <textarea id="greeting-message" name="greeting-message" [(ngModel)]="greetingDraft.message" rows="8" required></textarea>
+              <textarea id="greeting-message" name="greeting-message" [(ngModel)]="greetingDraft.message" rows="8" [required]="!greetingDraft.letterImages?.length"></textarea>
+              <div class="letter-photos">
+                <span class="letter-photos-title">Handwritten letter photos <em>(optional)</em></span>
+                <p class="hint">Pages in order. With photos, the greeting page shows an envelope that opens to these pages (the text above isn't shown). Without, the text is shown as a letter in handwriting.</p>
+                @if (greetingDraft.letterImages?.length) {
+                  <ol class="letter-photo-list">
+                    @for (page of greetingDraft.letterImages; track page; let i = $index; let first = $first; let last = $last) {
+                      <li>
+                        <img [src]="page" [alt]="'Page ' + (i + 1)" loading="lazy" />
+                        <span>Page {{ i + 1 }}</span>
+                        <span class="letter-photo-actions">
+                          <button type="button" class="icon-button" [disabled]="first" (click)="moveLetterPage(i, -1)" [attr.aria-label]="'Move page ' + (i + 1) + ' up'">↑</button>
+                          <button type="button" class="icon-button" [disabled]="last" (click)="moveLetterPage(i, 1)" [attr.aria-label]="'Move page ' + (i + 1) + ' down'">↓</button>
+                          <button type="button" class="icon-button danger" (click)="removeLetterPage(i)" [attr.aria-label]="'Remove page ' + (i + 1)">✕</button>
+                        </span>
+                      </li>
+                    }
+                  </ol>
+                }
+                <app-image-upload folder="greetings" [multiple]="true" label="+ Add page photos" (uploaded)="addLetterPage($event)" />
+              </div>
               <div class="form-actions">
-                <button class="button button-primary" type="submit" [disabled]="saving || !greetingDraft.userId || !greetingDraft.message.trim()">{{ saving ? 'Saving…' : 'Save greeting' }}</button>
+                <button class="button button-primary" type="submit" [disabled]="saving || !greetingDraft.userId || (!greetingDraft.message.trim() && !greetingDraft.letterImages?.length)">{{ saving ? 'Saving…' : 'Save greeting' }}</button>
                 <button class="button button-quiet" type="button" [disabled]="saving" (click)="newGreeting()">{{ greetingDraft.id ? 'Cancel edit' : 'Clear' }}</button>
               </div>
             </form>
@@ -299,7 +334,7 @@
                 <article class="record-card">
                   <div class="record-copy">
                     <h3>{{ userName(greeting.userId) }} <span class="status" [class.archived]="!isActive(greeting.active)">{{ isActive(greeting.active) ? 'Active' : 'Archived' }}</span></h3>
-                    <p class="record-preview">{{ greeting.message }}</p>
+                    <p class="record-preview">@if (greeting.letterImages?.length) { ✉️ {{ greeting.letterImages!.length }} letter page{{ greeting.letterImages!.length === 1 ? '' : 's' }} · }{{ greeting.message }}</p>
                   </div>
                   <div class="record-actions">
                     <button class="button button-quiet" type="button" (click)="editGreeting(greeting)">Edit</button>

@@ -11,6 +11,13 @@ export interface ListField {
   optional?: boolean;
   /** A narrow input (an emoji). */
   narrow?: boolean;
+  /** An image link, with an upload button that puts the image in this folder of the images bucket. */
+  image?: 'greetings' | 'dp-eras' | 'gifts';
+  /**
+   * A yes/no tick, saved as "yes" / "no" (blank means defaultOn). With max, admin shows
+   * "7 / 10 (3 left)" and stops more being ticked.
+   */
+  toggle?: { defaultOn: boolean; max?: number };
 }
 
 export interface ListSchema {
@@ -70,10 +77,45 @@ export const CONFIG_LISTS: ListSchema[] = [
       { key: 'label', label: 'Label', optional: true },
     ],
   },
+  {
+    configKey: 'dp-eras',
+    itemName: 'DP',
+    hint: 'Her DPs, in the order the museum shows them (the mosaic uses all of them; the first one is also the lucky-draw wheel\'s centre). Untick "In the museum hall" to hide one from the hall; tick up to 10 for the gift-shop snow globe (none ticked = 10 random). The page is skipped while this is empty.',
+    format: 'pipes',
+    fields: [
+      { key: 'image', label: 'Image', image: 'dp-eras' },
+      { key: 'caption', label: 'Caption (the era)', optional: true },
+      { key: 'when', label: 'When', optional: true },
+      { key: 'note', label: 'Museum plaque note (a funny line)', optional: true },
+      { key: 'museum', label: '🏛️ In the museum hall', optional: true, toggle: { defaultOn: true } },
+      { key: 'shop', label: '🎁 In the gift-shop globe', optional: true, toggle: { defaultOn: false, max: 10 } },
+    ],
+  },
+  {
+    configKey: 'lucky-draw-gifts',
+    itemName: 'gift',
+    hint: 'The gifts in the lucky draw (cards, wheel, gacha or claw). Weight is the chance (blank = 1, 2 = twice as likely). Image: upload one (a tall picture, about 6:7, looks best on the cards). "Why" shows when she hovers or taps a gift, and on her result card. New gifts go at the end of the list. Choices (comma-separated, e.g. Amazon, Flipkart, Myntra) let her pick or type one after winning that gift; you get her pick on Telegram. The server picks; her first spin is final.',
+    format: 'pipes',
+    fields: [
+      { key: 'emoji', label: 'Emoji', narrow: true, optional: true },
+      { key: 'gift', label: 'Gift' },
+      { key: 'weight', label: 'Weight', narrow: true, optional: true },
+      { key: 'image', label: 'Image', image: 'gifts', optional: true },
+      { key: 'why', label: 'Why this gift (shows on hover and on her result card)', multiline: true, optional: true },
+      { key: 'choices', label: 'Choices she can pick from (comma-separated)', optional: true },
+    ],
+  },
 ];
 
 export function listSchemaFor(configKey: string): ListSchema | undefined {
   return CONFIG_LISTS.find((schema) => schema.configKey === configKey.trim());
+}
+
+/** Whether a toggle field is on for this value ("yes" / "no"; blank = the field's default). */
+export function toggleOn(field: ListField, value: string | undefined): boolean {
+  const v = (value ?? '').trim().toLowerCase();
+  if (!v) return !!field.toggle?.defaultOn;
+  return v === 'yes';
 }
 
 export function emptyItem(schema: ListSchema): ListItem {

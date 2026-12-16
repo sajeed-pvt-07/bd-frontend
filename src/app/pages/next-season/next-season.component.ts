@@ -47,6 +47,7 @@ export class NextSeasonComponent {
   }
 
   continue(): void {
-    this.router.navigate(['/thank-you']);
+    // The DP eras page sends her on to thank-you by itself when it has no DPs.
+    this.router.navigate(['/dp-eras']);
   }
 }

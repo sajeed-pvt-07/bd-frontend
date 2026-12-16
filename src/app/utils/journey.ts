@@ -7,10 +7,13 @@ export const JOURNEY_STAGES = [
   'birthday-celebration',
   'seasons',
   'next-season',
+  'dp-eras',
   'thank-you',
   'write-back',
-  'open-when',
+  'lucky-draw',
   'party',
+  // The end: the notes to keep coming back to.
+  'open-when',
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];

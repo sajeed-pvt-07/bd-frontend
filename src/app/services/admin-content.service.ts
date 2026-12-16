@@ -4,11 +4,14 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Config } from '../models/Config';
 import { Greeting } from '../models/Greeting';
+import { LuckyDrawResult } from '../models/LuckyDraw';
 import { Reply } from '../models/Reply';
 import { Song } from '../models/Song';
 import { TimelineItem } from '../models/TimelineItem';
 import { User } from '../models/User';
 import { AdminAuthService } from './admin-auth.service';
+
+export type ImageFolder = 'greetings' | 'dp-eras' | 'gifts';
 
 @Injectable({ providedIn: 'root' })
 export class AdminContentService {
@@ -64,6 +67,21 @@ export class AdminContentService {
   requestSongUpload(fileName: string, size: number, type: string, replaceSongId?: string) {
     return this.http.post<{ uploadUrl: string; publicUrl: string; key: string }>(
       `${this.endpoint}/admin/uploads/song`, { fileName, size, type, replaceSongId }, this.options);
+  }
+
+  /** A one-time upload URL for a new image (folder: greetings, dp-eras or gifts). */
+  requestImageUpload(fileName: string, size: number, folder: ImageFolder) {
+    return this.http.post<{ uploadUrl: string; publicUrl: string; key: string }>(
+      `${this.endpoint}/admin/uploads/image`, { fileName, size, folder }, this.options);
+  }
+
+  /** The saved lucky-draw spin (null when nobody has spun yet). */
+  getLuckyDraw() {
+    return this.http.get<LuckyDrawResult | null>(`${this.endpoint}/admin/lucky-draw`, this.options);
+  }
+
+  resetLuckyDraw() {
+    return this.http.delete<void>(`${this.endpoint}/admin/lucky-draw`, this.options);
   }
 
   /** Sends the file straight to R2 (not through the backend), reporting progress. */

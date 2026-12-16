@@ -50,4 +50,21 @@ describe('config lists', () => {
   it('lists required fields that are empty', () => {
     expect(missingFields(cards, [{ emoji: '🎒', title: '', text: 'x', when: '' }])).toEqual(['Card 1: Title']);
   });
+
+  it('round-trips gifts with an optional weight and image', () => {
+    const gifts = listSchemaFor('lucky-draw-gifts')!;
+    const value = '🎧 | Earphones |  | https://x.dev/gifts/e.jpg\n📚 | Books';
+    const items = parseList(gifts, value)!;
+    expect(items[0]).toEqual({ emoji: '🎧', gift: 'Earphones', weight: '', image: 'https://x.dev/gifts/e.jpg', why: '', choices: '' });
+    expect(items[1]).toEqual({ emoji: '📚', gift: 'Books', weight: '', image: '', why: '', choices: '' });
+    expect(serializeList(gifts, items)).toBe(value);
+    expect(missingFields(gifts, [{ emoji: '', gift: 'Socks', weight: '', image: '' }])).toEqual([]);
+    expect(gifts.fields.find((f) => f.key === 'image')?.image).toBe('gifts');
+  });
+
+  it('has an image field for DP eras', () => {
+    const eras = listSchemaFor('dp-eras')!;
+    expect(eras.fields[0].image).toBe('dp-eras');
+    expect(missingFields(eras, [{ image: '', caption: 'cat era', when: '' }])).toEqual(['DP 1: Image']);
+  });
 });

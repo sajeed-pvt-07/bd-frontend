@@ -9,6 +9,9 @@ import { SongService } from '../../services/song.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { MediaPlaybackService } from '../../services/media-playback.service';
 
+/** Events that count as her tapping or typing, which lets the music make sound. */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+
 @Component({
   selector: 'app-music-player',
   standalone: true,
@@ -30,6 +33,9 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   private autoPlay = false;
   private waitingForInteraction = false;
   private readonly unlockPlayback = () => this.playAfterInteraction();
+  /** She paused the music herself: nothing starts it again until she does. */
+  private pausedByHer = false;
+  private wishSubscription?: Subscription;
 
   songs: Song[] = [];
   currentIndex = 0;
@@ -50,6 +56,7 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
     this.audio.volume = this.volume;
     this.registerAudioEvents();
     this.mediaSubscription = this.mediaPlayback.anyPlaying$.subscribe((playing) => this.onMediaPlaying(playing));
+    this.wishSubscription = this.mediaPlayback.musicWanted$.subscribe(() => this.onMusicWanted());
 
     this.songService.getSongs().subscribe({
       next: (songs) => {
@@ -73,6 +80,7 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearTimeout(this.autoCloseTimer);
     this.mediaSubscription?.unsubscribe();
+    this.wishSubscription?.unsubscribe();
     this.removeUnlockListeners();
     this.audio.pause();
     this.audio.src = '';
@@ -115,6 +123,7 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
 
     if (this.isPlaying) {
       this.pausedForMedia = false;
+      this.pausedByHer = true;
       this.audio.pause();
       return;
     }
@@ -248,9 +257,17 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** A page asks for the music now (e.g. the candles are out), unless she turned it off. */
+  private onMusicWanted() {
+    if (!this.currentSong || this.pausedByHer || this.mediaIsPlaying) return;
+    if (this.isPlaying && !this.audio.muted) return;
+    this.playAudible();
+  }
+
   private playAudible() {
     // Any explicit play (hers or the resume after media) ends the media pause.
     this.pausedForMedia = false;
+    this.pausedByHer = false;
     this.removeUnlockListeners();
     this.audio.muted = false;
     this.audio.play().catch(() => {
@@ -262,6 +279,11 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   private waitForInteractionToUnmute() {
     this.waitForInteraction(() => {
       this.audio.muted = false;
+      // Some phones pause a muted track when it's unmuted: start it properly instead.
+      if (this.audio.paused && !this.mediaIsPlaying) {
+        this.playAudible();
+        return;
+      }
       // Her first tap may be the play button of a timeline video: keep the music out of its way.
       if (this.mediaIsPlaying) {
         this.pausedForMedia = true;
@@ -281,13 +303,16 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
 
     this.waitingForInteraction = true;
     this.unlockAction = action;
-    window.addEventListener('pointerdown', this.unlockPlayback, { once: true });
-    window.addEventListener('keydown', this.unlockPlayback, { once: true });
+    for (const type of UNLOCK_EVENTS) window.addEventListener(type, this.unlockPlayback, { capture: true, passive: true });
   }
 
   private unlockAction: (() => void) | null = null;
 
   private playAfterInteraction() {
+    // Browsers only allow sound after a real tap or key press. On phones a finger going down
+    // doesn't count yet (lifting it does), so wait for an event that does.
+    const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+    if (activation && !activation.isActive) return;
     const action = this.unlockAction;
     this.removeUnlockListeners();
     action?.();
@@ -296,7 +321,6 @@ export class MusicPlayerComponent implements OnInit, OnDestroy {
   private removeUnlockListeners() {
     this.waitingForInteraction = false;
     this.unlockAction = null;
-    window.removeEventListener('pointerdown', this.unlockPlayback);
-    window.removeEventListener('keydown', this.unlockPlayback);
+    for (const type of UNLOCK_EVENTS) window.removeEventListener(type, this.unlockPlayback, { capture: true });
   }
 }

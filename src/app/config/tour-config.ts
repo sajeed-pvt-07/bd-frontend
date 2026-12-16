@@ -25,7 +25,9 @@ export type TourName =
   | 'write-back'
   | 'open-when'
   | 'open-when-empty'
-  | 'party';
+  | 'party'
+  | 'dp-eras'
+  | 'lucky-draw';
 
 const at = (element: string, side: TourSide = 'bottom', align: TourAlign = 'center'): TourAnchor => ({ element, side, align });
 
@@ -49,5 +51,7 @@ export const TOUR_LAYOUTS: Record<TourName, TourAnchor[]> = {
   'write-back': [at('.write-back-card', 'top'), at('.write-back-actions', 'top')],
   'open-when': [at('.notes-header'), at('.note-card'), at('.notes-navigation', 'top')],
   'open-when-empty': [at('.notes-header'), at('.notes-navigation', 'top')],
+  'dp-eras': [at('.mosaic-header'), at('.mosaic-stage'), at('.mosaic-actions', 'top')],
+  'lucky-draw': [at('.lucky-header'), at('.wheel-area'), at('.lucky-actions', 'top')],
   party: [at('.party-header'), at('.party-turntable'), at('.party-playlist', 'top'), at('.party-confetti', 'top')],
 };

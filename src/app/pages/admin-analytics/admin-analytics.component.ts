@@ -144,6 +144,8 @@ export class AdminAnalyticsComponent implements OnInit {
       'thank-you': 'Thank You',
       'write-back': 'Write Back',
       'open-when': 'Open When',
+      'dp-eras': 'DP Eras',
+      'lucky-draw': 'Lucky Draw',
       party: 'Party',
       countdown: 'Countdown',
     };
@@ -158,6 +160,8 @@ export class AdminAnalyticsComponent implements OnInit {
       JOURNEY_REPLAY: 'Journey replayed',
       WRITE_BACK_SEND: 'Reply sent',
       WRITE_BACK_SKIP: 'Reply skipped',
+      LETTER_OPEN: 'Letter opened',
+      LUCKY_DRAW_SPIN: 'Wheel spun',
     };
     return labels[type] ?? type.replaceAll('_', ' ').toLocaleLowerCase();
   }

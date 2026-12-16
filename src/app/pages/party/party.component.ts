@@ -5,12 +5,11 @@ import confetti from 'canvas-confetti';
 import { catchError, map, of } from 'rxjs';
 import { Song } from '../../models/Song';
 import { AnalyticsService } from '../../services/analytics.service';
-import { JourneyProgressService } from '../../services/journey-progress.service';
 import { ConfigService } from '../../services/config.service';
 import { SongService } from '../../services/song.service';
 
 /**
- * The very last stop: a party. A record spins in the middle while the "party" songs play
+ * A party, right before the open-when notes (the end). A record spins in the middle while the "party" songs play
  * (admin → Songs, type party). Tap the record to play or pause; the playlist sits below.
  * The site's own music player is hidden on this page, so the two never play together.
  */
@@ -23,7 +22,6 @@ import { SongService } from '../../services/song.service';
 })
 export class PartyComponent implements OnDestroy {
   private readonly analyticsService = inject(AnalyticsService);
-  private readonly journeyProgress = inject(JourneyProgressService);
   /**
    * Two players taking turns: one plays while the other quietly loads the next song, so
    * "next" (and a song ending) starts straight away instead of waiting for a download.
@@ -135,11 +133,6 @@ export class PartyComponent implements OnDestroy {
     const base = { particleCount: 70, spread: 75, startVelocity: 48, colors, disableForReducedMotion: true };
     confetti({ ...base, angle: 60, origin: { x: 0, y: 0.75 } });
     confetti({ ...base, angle: 120, origin: { x: 1, y: 0.75 } });
-  }
-
-  replayJourney(): void {
-    this.analyticsService.track('JOURNEY_REPLAY');
-    this.journeyProgress.reset();
   }
 
   /** Switches to song index: the standby player if it already has it loaded, else loads it now. */

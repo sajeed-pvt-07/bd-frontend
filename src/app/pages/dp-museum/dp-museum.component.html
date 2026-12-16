@@ -1,0 +1,68 @@
+<main class="museum-page">
+  @if (configs$ | async; as configs) {
+    <header class="museum-header">
+      @if (configs.get('dp-museum-eyebrow')) {
+        <span class="museum-eyebrow">{{ configs.get('dp-museum-eyebrow') }}</span>
+      }
+      <h1>{{ configs.get('dp-museum-heading') }}</h1>
+    </header>
+
+    @if (!failed()) {
+      <section class="museum-stage">
+        <canvas #canvas class="museum-canvas" role="img" [attr.aria-label]="configs.get('dp-museum-heading')"
+          (pointerdown)="pointerDown($event)" (pointerup)="pointerUp($event)"></canvas>
+
+        @if (at() !== null) {
+          @let index = at()!;
+          @if (eras()[index]; as era) {
+            <!-- A plaque only for DPs with a plaque note; otherwise just the picture. -->
+            @if (era.note) {
+              <aside class="museum-plaque" role="status">
+                @if (era.caption) {
+                  <strong>{{ era.caption }}</strong>
+                }
+                @if (era.when) {
+                  <span class="museum-plaque-when">{{ era.when }}</span>
+                }
+                <p>{{ era.note }}</p>
+              </aside>
+            }
+          } @else {
+            <aside class="museum-plaque" role="status">
+              <strong>{{ configs.get('dp-museum-coming-soon') }}</strong>
+              <p>{{ configs.get('dp-museum-coming-soon-note') }}</p>
+            </aside>
+          }
+        }
+
+        <button type="button" class="museum-arrow is-prev" (click)="go(-1)" [disabled]="target() === 0"
+          [attr.aria-label]="configs.get('dp-museum-prev-label')">‹</button>
+        <button type="button" class="museum-arrow is-next" (click)="go(1)" [disabled]="target() >= total - 1"
+          [attr.aria-label]="configs.get('dp-museum-next-label')">›</button>
+      </section>
+
+      <p class="museum-counter">{{ text(configs.get('dp-museum-counter'), { n: target() + 1, total: total }) }}</p>
+    } @else {
+      <ul class="museum-fallback">
+        @for (era of eras(); track $index) {
+          <li>
+            <img [src]="era.image" alt="" />
+            @if (era.note) {
+              @if (era.caption) { <strong>{{ era.caption }}</strong> }
+              @if (era.when) { <span>{{ era.when }}</span> }
+              <p>{{ era.note }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <nav class="museum-actions">
+      @if (!embedded || target() >= total - 1) {
+        <button type="button" class="museum-continue" (click)="continue()">{{ configs.get('dp-museum-continue-button') }}</button>
+      } @else {
+        <button type="button" class="museum-skip" (click)="continue()">{{ configs.get('dp-museum-skip') }}</button>
+      }
+    </nav>
+  }
+</main>

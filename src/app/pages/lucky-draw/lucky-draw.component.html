@@ -1,0 +1,224 @@
+<main class="lucky-page">
+  @if (viewModel$ | async; as vm) {
+    <header class="lucky-header">
+      @if (vm.configs.get('lucky-draw-eyebrow')) {
+        <span class="lucky-eyebrow">{{ vm.configs.get('lucky-draw-eyebrow') }}</span>
+      }
+      <h1>{{ vm.configs.get('lucky-draw-heading') }}</h1>
+      @if (vm.configs.get('lucky-draw-intro') && state() !== 'done') {
+        <p>{{ vm.configs.get('lucky-draw-intro') }}</p>
+      }
+    </header>
+
+    @if (vm.gifts.length) {
+      @if (state() !== 'done') {
+        <section class="lucky-showcase" [attr.aria-label]="vm.configs.get('lucky-draw-showcase-heading') ?? ''">
+          @if (vm.configs.get('lucky-draw-showcase-heading')) {
+            <h2 class="lucky-showcase-heading">{{ vm.configs.get('lucky-draw-showcase-heading') }}</h2>
+          }
+          <ul class="lucky-showcase-list">
+            @for (gift of vm.gifts; track $index; let i = $index) {
+              <li
+                class="lucky-showcase-item"
+                [class.is-open]="openWhy() === i"
+                [style.--gift-color]="color(i, vm.gifts.length)"
+                (mouseenter)="showWhy(i, $event.currentTarget)"
+                (mouseleave)="openWhy.set(null)"
+              >
+                <button
+                  type="button"
+                  class="lucky-showcase-pill"
+                  [attr.aria-expanded]="gift.why || gift.choices.length ? openWhy() === i : null"
+                  (click)="showWhy(i, $event.currentTarget)"
+                  (focus)="showWhy(i, $event.currentTarget)"
+                  (blur)="openWhy.set(null)"
+                >
+                  @if (gift.image) {
+                    <img [src]="gift.image" [alt]="" loading="lazy" />
+                  } @else {
+                    <span class="lucky-showcase-emoji" aria-hidden="true">{{ gift.emoji || '🎁' }}</span>
+                  }
+                  <span class="lucky-showcase-name">{{ gift.name }}</span>
+                </button>
+                @if (openWhy() === i && (gift.why || gift.choices.length)) {
+                  <div class="lucky-showcase-why" role="tooltip" [style.--why-shift.px]="whyShift()">
+                    @if (gift.why) {
+                      <p>{{ gift.why }}</p>
+                    }
+                    @if (gift.choices.length) {
+                      <ul class="lucky-showcase-choices">
+                        @for (choice of gift.choices; track choice) {
+                          <li>{{ choice }}</li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (!flat()) {
+        <section #stage class="draw-stage" [class]="'draw-stage is-' + style()">
+          <canvas #drawCanvas class="draw-canvas" aria-hidden="true"></canvas>
+          @if (peek(); as p) {
+            @if (vm.gifts[p.index]; as gift) {
+              @if (gift.why || gift.choices.length) {
+                <div
+                  class="lucky-showcase-why card-why"
+                  role="tooltip"
+                  [style.left.px]="p.x + peekShift(p.x, stage)"
+                  [style.top.px]="p.y"
+                  [style.--gift-color]="color(p.index, vm.gifts.length)"
+                  [style.--why-shift.px]="peekShift(p.x, stage)"
+                >
+                  <strong class="card-why-name">{{ gift.name }}</strong>
+                  @if (gift.why) {
+                    <p>{{ gift.why }}</p>
+                  }
+                  @if (gift.choices.length) {
+                    <ul class="lucky-showcase-choices">
+                      @for (choice of gift.choices; track choice) {
+                        <li>{{ choice }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            }
+          }
+        </section>
+      } @else {
+        <section class="wheel-area">
+          <div class="wheel-pointer" aria-hidden="true"></div>
+          <div
+            class="wheel"
+            [class.is-spinning]="state() === 'spinning'"
+            [style.transform]="'rotate(' + rotation() + 'deg)'"
+            [style.transition-duration.ms]="state() === 'spinning' ? spinMs : 0"
+            aria-hidden="true"
+          >
+            <svg [attr.viewBox]="'0 0 ' + radius * 2 + ' ' + radius * 2" class="wheel-svg">
+              <defs>
+                @for (gift of vm.gifts; track $index; let i = $index) {
+                  @if (gift.image) {
+                    <clipPath [attr.id]="'gift-clip-' + i"><circle [attr.cx]="radius" cy="27" r="13" /></clipPath>
+                  }
+                }
+                <clipPath id="hub-clip"><circle [attr.cx]="radius" [attr.cy]="radius" r="21" /></clipPath>
+              </defs>
+              @for (gift of vm.gifts; track $index; let i = $index) {
+                <path [attr.d]="path(i, vm.gifts.length)" [attr.fill]="color(i, vm.gifts.length)" class="wheel-slice" />
+                <g [attr.transform]="'rotate(' + middle(i, vm.gifts.length) + ' ' + radius + ' ' + radius + ')'">
+                  @if (gift.image) {
+                    <circle [attr.cx]="radius" cy="27" r="14.5" fill="#fff" />
+                    <image [attr.href]="gift.image" [attr.x]="radius - 13" y="14" width="26" height="26" preserveAspectRatio="xMidYMid slice" [attr.clip-path]="'url(#gift-clip-' + i + ')'" />
+                  } @else {
+                    <text [attr.x]="radius" y="33" class="wheel-emoji">{{ gift.emoji || '🎁' }}</text>
+                  }
+                  <text [attr.x]="radius" y="52" class="wheel-label" [class.is-small]="vm.gifts.length > 6">{{ shortName(gift.name, vm.gifts.length) }}</text>
+                </g>
+              }
+              <circle [attr.cx]="radius" [attr.cy]="radius" r="24" class="wheel-hub-ring" />
+              @if (vm.hub) {
+                <image [attr.href]="vm.hub" [attr.x]="radius - 21" [attr.y]="radius - 21" width="42" height="42" preserveAspectRatio="xMidYMid slice" clip-path="url(#hub-clip)" />
+              } @else {
+                <text [attr.x]="radius" [attr.y]="radius + 7" class="wheel-hub-emoji">🎁</text>
+              }
+            </svg>
+          </div>
+        </section>
+      }
+
+      <p class="lucky-status" aria-live="polite">
+        @if (state() === 'spinning') {
+          @switch (phase()) {
+            @case ('pick') {
+              <span class="lucky-hint is-strong">{{ vm.configs.get('lucky-draw-pick-text') }}</span>
+            }
+            @case ('open') {
+              <span class="lucky-hint is-strong">{{ vm.configs.get('lucky-draw-' + style() + '-open-text') || vm.configs.get('lucky-draw-open-text') }}</span>
+            }
+            @default {
+              {{ (revealing() && style() === 'cards' ? '' : vm.configs.get('lucky-draw-' + style() + '-busy-text')) || vm.configs.get('lucky-draw-spinning-text') }}
+            }
+          }
+        } @else if (state() === 'ready' && !flat()) {
+          <span class="lucky-hint">{{ vm.configs.get('lucky-draw-' + style() + '-hint') }}</span>
+        }
+      </p>
+
+      @if (state() === 'done' && result(); as won) {
+        <section class="lucky-result" role="status">
+          @let details = wonGift(won);
+          @let photo = details ? details.image : won.imageUrl;
+          @if (photo) {
+            <img class="lucky-result-image" [src]="photo" [alt]="won.gift" />
+          } @else {
+            <span class="lucky-result-emoji" aria-hidden="true">{{ won.emoji || '🎁' }}</span>
+          }
+          <h2>{{ text(vm.configs.get('lucky-draw-result-heading'), { gift: won.gift }) }}</h2>
+          @if (details?.why) {
+            <p class="lucky-why">“{{ details!.why }}”</p>
+          }
+          @if (vm.configs.get('lucky-draw-result-note')) {
+            <p>{{ vm.configs.get('lucky-draw-result-note') }}</p>
+          }
+          @if (details?.choices?.length) {
+            <div class="lucky-choice">
+              @if (won.choice && !choosing()) {
+                <p class="lucky-choice-saved">{{ text(vm.configs.get('lucky-draw-choice-saved'), { choice: won.choice }) }}</p>
+                <button type="button" class="lucky-choice-change" (click)="editChoice(won.choice)">{{ vm.configs.get('lucky-draw-choice-change') }}</button>
+              } @else {
+                <label class="lucky-choice-label" for="lucky-choice-input">{{ vm.configs.get('lucky-draw-choice-label') }}</label>
+                <div class="lucky-choice-chips">
+                  @for (option of details!.choices; track option) {
+                    <button type="button" class="lucky-chip" [class.is-picked]="choiceDraft === option" [disabled]="choiceSaving()" (click)="pickChoice(option)">{{ option }}</button>
+                  }
+                </div>
+                <form class="lucky-choice-form" (ngSubmit)="saveChoice()">
+                  <input id="lucky-choice-input" name="choice" [(ngModel)]="choiceDraft" maxlength="60" list="lucky-choice-options" autocomplete="off"
+                    [placeholder]="vm.configs.get('lucky-draw-choice-placeholder') ?? ''" />
+                  <datalist id="lucky-choice-options">
+                    @for (option of details!.choices; track option) {
+                      <option [value]="option"></option>
+                    }
+                  </datalist>
+                  <button type="submit" class="lucky-choice-save" [disabled]="!choiceDraft.trim() || choiceSaving()">{{ vm.configs.get('lucky-draw-choice-button') }}</button>
+                </form>
+                @if (choiceError()) {
+                  <p class="lucky-error" role="alert">{{ vm.configs.get('lucky-draw-error-text') }}</p>
+                }
+              }
+            </div>
+          }
+          @if (won.practice) {
+            <p class="lucky-practice">Practice spin from the admin browser: not saved, no alert.</p>
+          }
+        </section>
+      }
+
+      @if (failed()) {
+        <p class="lucky-error" role="alert">{{ vm.configs.get('lucky-draw-error-text') }}</p>
+      }
+
+      <nav class="lucky-actions">
+        @if (state() === 'ready' || (state() === 'done' && result()?.practice)) {
+          <button type="button" class="lucky-spin" [disabled]="state() === 'spinning'" (click)="spin()">
+            {{ (flat() ? '' : vm.configs.get('lucky-draw-' + style() + '-button')) || vm.configs.get('lucky-draw-spin-button') }}
+          </button>
+        }
+        @if (state() === 'done') {
+          <button type="button" class="lucky-continue" (click)="continue()">{{ vm.configs.get('lucky-draw-continue-button') }}</button>
+        }
+      </nav>
+    } @else {
+      <p class="lucky-empty">{{ vm.configs.get('lucky-draw-empty-text') }}</p>
+      <nav class="lucky-actions">
+        <button type="button" class="lucky-continue" (click)="continue()">{{ vm.configs.get('lucky-draw-continue-button') }}</button>
+      </nav>
+    }
+  }
+</main>

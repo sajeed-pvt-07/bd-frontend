@@ -19,17 +19,41 @@
             <span class="eyebrow">{{ text('greeting-eyebrow') }}</span>
             <h1>{{ text('greeting-heading', user.name) }}</h1>
             @if (greeting$ | async; as greeting) {
-              @if (typedGreeting$ | async; as typedGreeting) {
-                <p>
-                  <span aria-hidden="true">
-                    {{ typedGreeting.text }}
-                    @if (typedGreeting.isTyping) {
-                      <span class="typing-cursor"></span>
+              @if (greeting.letterImages?.length) {
+                <!-- A real handwritten letter: an envelope that opens to the photographed pages. -->
+                @if (!envelopeOpen()) {
+                  <button type="button" class="envelope" [class.is-opening]="envelopeOpening()" (click)="openEnvelope()" [attr.aria-label]="text('greeting-envelope-hint')">
+                    <span class="envelope-back" aria-hidden="true"></span>
+                    <span class="envelope-letter" aria-hidden="true"></span>
+                    <span class="envelope-front" aria-hidden="true"></span>
+                    <span class="envelope-flap" aria-hidden="true"></span>
+                    <span class="envelope-seal" aria-hidden="true">💌</span>
+                    <span class="envelope-to" aria-hidden="true">{{ user.name }}</span>
+                  </button>
+                  <span class="envelope-hint" aria-hidden="true">{{ text('greeting-envelope-hint') }}</span>
+                } @else {
+                  @if (greeting.message.trim()) {
+                    <div class="letter-view-switch" role="group" [attr.aria-label]="text('greeting-view-label')">
+                      <button type="button" [class.is-active]="letterView() === 'handwritten'" [attr.aria-pressed]="letterView() === 'handwritten'" (click)="showLetter('handwritten')">{{ text('greeting-view-handwritten') }}</button>
+                      <button type="button" [class.is-active]="letterView() === 'typed'" [attr.aria-pressed]="letterView() === 'typed'" (click)="showLetter('typed')">{{ text('greeting-view-typed') }}</button>
+                    </div>
+                  }
+                  @if (letterView() === 'typed' && greeting.message.trim()) {
+                    <div class="letter-paper is-typed">
+                      <p>{{ greeting.message }}</p>
+                    </div>
+                  } @else {
+                  <div class="letter-pages" [class.is-single]="greeting.letterImages!.length === 1">
+                    @for (page of greeting.letterImages; track $index; let i = $index) {
+                      <button type="button" class="letter-page" [style.--i]="i" (click)="openPage(i)">
+                        <img [src]="page" [alt]="pageText('greeting-letter-page-alt', i + 1, user.name)" [attr.loading]="i < 2 ? 'eager' : 'lazy'" draggable="false" />
+                      </button>
                     }
-                  </span>
-                  <span class="visually-hidden">{{ greeting.message }}</span>
-                </p>
-                @if (!typedGreeting.isTyping) {
+                  </div>
+                  @if (text('greeting-letter-zoom-hint')) {
+                    <span class="letter-zoom-hint">{{ text('greeting-letter-zoom-hint') }}</span>
+                  }
+                  }
                   <strong>{{ text('greeting-signature') }}</strong>
                   <button
                     type="button"
@@ -40,12 +64,61 @@
                     <span>{{ text('greeting-continue-button') }}</span>
                     <lucide-icon name="sparkles"></lucide-icon>
                   </button>
+
+                }
+              } @else {
+                @if (typedGreeting$ | async; as typedGreeting) {
+                  <!-- No photos: the message itself, as a letter in handwriting, written out as you watch. -->
+                  <div class="letter-paper">
+                    <p>
+                      <span aria-hidden="true">
+                        {{ typedGreeting.text }}
+                        @if (typedGreeting.isTyping) {
+                          <span class="typing-cursor"></span>
+                        }
+                      </span>
+                      <span class="visually-hidden">{{ greeting.message }}</span>
+                    </p>
+                    @if (!typedGreeting.isTyping) {
+                      <strong>{{ text('greeting-signature') }}</strong>
+                    }
+                  </div>
+                  @if (!typedGreeting.isTyping) {
+                    <button
+                      type="button"
+                      class="continue-button"
+                      (click)="continueToTimeline(user)"
+                      [title]="text('greeting-continue-button')"
+                    >
+                      <span>{{ text('greeting-continue-button') }}</span>
+                      <lucide-icon name="sparkles"></lucide-icon>
+                    </button>
+                  }
                 }
               }
             }
           </div>
         </article>
       </section>
+      <!-- Outside the card on purpose: the card is its own layer, so inside it the viewer couldn't cover the site's top buttons. -->
+      @if (greeting$ | async; as greeting) {
+        @if (zoomedPage() !== null) {
+          <div class="letter-lightbox" role="dialog" aria-modal="true" [attr.aria-label]="pageText('greeting-letter-page-alt', zoomedPage()! + 1, user.name)">
+            <button type="button" class="letter-lightbox-x" (click)="closePage()" [attr.aria-label]="text('greeting-letter-close')">✕</button>
+            <div class="letter-lightbox-scroll" [class.is-zoomed]="zoomedIn()" (click)="zoomedIn.set(!zoomedIn())">
+              <img [src]="greeting.letterImages![zoomedPage()!]" [alt]="pageText('greeting-letter-page-alt', zoomedPage()! + 1, user.name)" />
+            </div>
+            <div class="letter-lightbox-bar">
+              @if (greeting.letterImages!.length > 1) {
+                <button type="button" [disabled]="zoomedPage() === 0" (click)="openPage(zoomedPage()! - 1)" [attr.aria-label]="text('greeting-letter-prev-label')">‹</button>
+                <span>{{ zoomedPage()! + 1 }} / {{ greeting.letterImages!.length }}</span>
+                <button type="button" [disabled]="zoomedPage() === greeting.letterImages!.length - 1" (click)="openPage(zoomedPage()! + 1)" [attr.aria-label]="text('greeting-letter-next-label')">›</button>
+              }
+              <button type="button" class="letter-lightbox-close" (click)="closePage()">{{ text('greeting-letter-close') }}</button>
+            </div>
+          </div>
+        }
+      }
     } @else {
       <section class="state-panel">{{ text('greeting-error-text') }}</section>
     }
