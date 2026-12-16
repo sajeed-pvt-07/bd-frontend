@@ -94,7 +94,7 @@ export const CONFIG_LISTS: ListSchema[] = [
   {
     configKey: 'lucky-draw-gifts',
     itemName: 'gift',
-    hint: 'The gifts in the lucky draw (cards, wheel, gacha or claw). Weight is the chance (blank = 1, 2 = twice as likely). Image: upload one (a tall picture, about 6:7, looks best on the cards). "Why" shows when she hovers or taps a gift, and on her result card. New gifts go at the end of the list. Choices (comma-separated, e.g. Amazon, Flipkart, Myntra) let her pick or type one after winning that gift; you get her pick on Telegram. The server picks; her first spin is final.',
+    hint: 'The gifts in the lucky draw (the card trick). Weight is the chance (blank = 1, 2 = twice as likely). Image: upload one (a tall picture, about 6:7, looks best on the cards). "Why" shows when she hovers or taps a gift, and on her result card. New gifts go at the end of the list. Choices (comma-separated, e.g. Amazon, Flipkart, Myntra) let her pick or type one after winning that gift; you get her pick on Telegram. The server picks; her first spin is final.',
     format: 'pipes',
     fields: [
       { key: 'emoji', label: 'Emoji', narrow: true, optional: true },
